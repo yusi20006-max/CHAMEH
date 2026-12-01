@@ -1,0 +1,131 @@
+<resources>
+    <!-- App Identity -->
+    <string name="app_name">چامه</string>
+    <string name="app_subtitle">کتابخانهٔ شعر فارسی</string>
+
+    <!-- Navigation & Common -->
+    <string name="cd_navigate_back">بازگشت</string>
+    <string name="cd_open_settings">تنظیمات</string>
+    <string name="cd_open_about">مشاهدهٔ صفحهٔ دربارهٔ چامه</string>
+    <string name="cd_search_icon">جست‌وجو</string>
+    <string name="cd_theme_selected">تم انتخاب‌شده</string>
+
+    <!-- Home Screen -->
+    <string name="home_search_placeholder">جست‌وجو در شاعران و اشعار…</string>
+    <string name="home_search_not_ready">جست‌وجو پس از افزودن شاعران و آثار به کتابخانه فعال خواهد شد.</string>
+
+    <string name="home_section_library">کتابخانه</string>
+    <string name="home_section_poets">شاعران</string>
+    <string name="home_section_downloads">دریافت‌شده‌ها</string>
+
+    <string name="home_empty_library_title">کتابخانهٔ شما هنوز خالی است</string>
+    <string name="home_empty_library_body">در مراحل بعد می‌توانید شاعران و آثار موردنظر خود را به کتابخانه اضافه کنید.</string>
+
+    <string name="home_empty_poets_title">فهرست شاعران هنوز بارگذاری نشده است</string>
+    <string name="home_empty_poets_body">در نسخه‌های بعدی امکان مرور شاعران فارسی و مشاهدهٔ آثار هر شاعر فراهم خواهد شد.</string>
+
+    <string name="home_empty_downloads_title">محتوایی برای مطالعهٔ آفلاین دریافت نشده است</string>
+    <string name="home_empty_downloads_body">پس از افزودن بخش دریافت محتوا، آثار انتخابی شما برای مطالعهٔ بدون اینترنت در این بخش نگهداری می‌شوند.</string>
+
+    <string name="home_footer_note">نسخهٔ پایه • آماده برای توسعهٔ کتابخانهٔ آفلاین</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_section_appearance">ظاهر برنامه</string>
+    <string name="settings_theme_title">انتخاب تم</string>
+    <string name="settings_theme_subtitle">ظاهر دلخواه خود را برای مطالعهٔ راحت‌تر انتخاب کنید. تغییر تم بلافاصله اعمال و ذخیره می‌شود.</string>
+
+    <string name="settings_section_about">دربارهٔ چامه</string>
+    <string name="settings_about_summary">چامه، کتابخانه‌ای مینیمال و آفلاین برای خواندن و همراه داشتن شعر فارسی.</string>
+    <string name="settings_version_label">نسخهٔ برنامه</string>
+    <string name="settings_about_page_label">دربارهٔ چامه</string>
+    <string name="settings_about_page_hint">معرفی برنامه و اصول طراحی</string>
+
+    <!-- Four Fixed Themes -->
+    <string name="theme_minimal_white_title">سفید مینیمال</string>
+    <string name="theme_minimal_white_desc">پس‌زمینهٔ سفید و ساده، مناسب مطالعهٔ روزانه</string>
+
+    <string name="theme_dark_lapis_title">لاجوردی تیره</string>
+    <string name="theme_dark_lapis_desc">پس‌زمینهٔ تیره با رنگ لاجوردی آرام و کم‌تنش</string>
+
+    <string name="theme_dark_green_title">سبز تیره</string>
+    <string name="theme_dark_green_desc">زمینهٔ ذغالی با سبز تیرهٔ آرامش‌بخش</string>
+
+    <string name="theme_cheerful_soft_title">رنگ‌های ملایم و شاد</string>
+    <string name="theme_cheerful_soft_desc">پالت گرم و ملایم با خوانایی بالا</string>
+
+    <!-- About Screen -->
+    <string name="about_title">دربارهٔ چامه</string>
+    <string name="about_paragraph_1">چامه، کتابخانه‌ای برای خواندن، نگهداری و همراه داشتن شعر فارسی.</string>
+    <string name="about_paragraph_2">هدف چامه فراهم‌کردن تجربه‌ای ساده، آرام و دسترس‌پذیر برای مطالعهٔ شعر فارسی است؛ با تمرکز بر متن، انتخاب آزادانه و دسترسی آفلاین.</string>
+    <string name="about_principles_title">اصول چامه</string>
+    <string name="about_principle_text_focus">تمرکز بر متن شعر و پرهیز از شلوغی بصری</string>
+    <string name="about_principle_offline">طراحی‌شده برای استفادهٔ کامل آفلاین پس از دریافت محتوا</string>
+    <string name="about_principle_privacy">بدون نیاز به حساب کاربری و بدون گردآوری داده‌های شخصی</string>
+    <string name="about_version_title">اطلاعات نسخه</string>
+    <string name="about_version_name_label">نسخه</string>
+    <string name="about_version_code_label">شمارهٔ ساخت</string>
+    <string name="about_package_label">شناسهٔ بسته</string>
+
+    <!-- Common Library States & Actions -->
+    <string name="state_loading">در حال بارگذاری…</string>
+    <string name="action_retry">تلاش دوباره</string>
+    <string name="action_retry_load_more">تلاش دوباره برای ادامهٔ فهرست</string>
+    <string name="action_back">بازگشت</string>
+    <string name="action_browse_poets">مرور شاعران</string>
+    <string name="cd_open_item">مشاهده</string>
+    <string name="cd_poet_portrait">تصویر %1$s</string>
+    <string name="cd_reader_font_size">تنظیم اندازهٔ قلم شعر</string>
+
+    <!-- Home Library Summary -->
+    <string name="home_library_ready_title">کتابخانهٔ آفلاین آمادهٔ مطالعه است</string>
+    <string name="home_library_stats_summary">%1$s شاعر • %2$s مجموعه • %3$s شعر</string>
+    <string name="home_open_poets_empty_hint">فهرست شاعران</string>
+
+    <!-- Poets Screen -->
+    <string name="poets_title">شاعران</string>
+    <string name="poets_count_subtitle">%1$s شاعر</string>
+    <string name="poets_empty_title">هنوز شاعری در کتابخانه وجود ندارد</string>
+    <string name="poets_empty_body">کتابخانهٔ محلی شما در حال حاضر خالی است. پس از افزودن آثار و دیتاست شاعران در مراحل بعد، فهرست شاعران در اینجا نمایش داده می‌شود.</string>
+    <string name="poets_error_title">خطا در بارگذاری فهرست شاعران</string>
+    <string name="poets_error_body">خواندن اطلاعات شاعران از پایگاه دادهٔ محلی با مشکل روبه‌رو شد.</string>
+    <string name="metric_collections_count">%1$s مجموعه</string>
+    <string name="metric_poems_count">%1$s شعر</string>
+    <string name="metric_separator">" • "</string>
+
+    <!-- Poet Detail Screen -->
+    <string name="poet_detail_title">اطلاعات شاعر</string>
+    <string name="poet_detail_born_prefix">زادهٔ</string>
+    <string name="poet_detail_died_prefix">درگذشت</string>
+    <string name="poet_detail_bio_section">معرفی</string>
+    <string name="poet_detail_collections_section">مجموعه‌ها و دیوان‌ها</string>
+    <string name="poet_detail_empty_collections_title">مجموعه‌ای ثبت نشده است</string>
+    <string name="poet_detail_empty_collections_body">برای این شاعر هنوز دیوان یا مجموعه‌ای در کتابخانهٔ محلی موجود نیست.</string>
+    <string name="poet_detail_not_found_title">شاعر موردنظر پیدا نشد</string>
+    <string name="poet_detail_not_found_body">اطلاعات این شاعر در کتابخانهٔ محلی یافت نشد یا ممکن است حذف شده باشد.</string>
+    <string name="poet_detail_error_title">خطا در بارگذاری صفحهٔ شاعر</string>
+    <string name="poet_detail_error_body">خواندن اطلاعات شاعر و مجموعه‌ها با خطا روبه‌رو شد.</string>
+
+    <!-- Collection Poems Screen -->
+    <string name="collection_poems_title">فهرست اشعار</string>
+    <string name="collection_poems_empty_title">شعری در این مجموعه نیست</string>
+    <string name="collection_poems_empty_body">در حال حاضر هیچ شعری برای این مجموعه در کتابخانهٔ محلی ثبت نشده است.</string>
+    <string name="collection_poems_not_found_title">مجموعهٔ موردنظر پیدا نشد</string>
+    <string name="collection_poems_not_found_body">این مجموعه در پایگاه دادهٔ محلی وجود ندارد یا ممکن است حذف شده باشد.</string>
+    <string name="collection_poems_error_title">خطا در بارگذاری اشعار مجموعه</string>
+    <string name="collection_poems_error_body">خواندن فهرست اشعار از پایگاه دادهٔ محلی با مشکل روبه‌رو شد.</string>
+
+    <!-- Poem Reader Screen -->
+    <string name="poem_reader_title">شعرخوان</string>
+    <string name="poem_reader_empty_title">متن شعر در دسترس نیست</string>
+    <string name="poem_reader_empty_body">برای این شعر هنوز بیتی در کتابخانهٔ محلی ثبت نشده است.</string>
+    <string name="poem_reader_not_found_title">شعر موردنظر پیدا نشد</string>
+    <string name="poem_reader_not_found_body">این شعر در کتابخانهٔ محلی یافت نشد یا ممکن است حذف شده باشد.</string>
+    <string name="poem_reader_error_title">خطا در بارگذاری شعر</string>
+    <string name="poem_reader_error_body">خواندن متن شعر از پایگاه دادهٔ محلی با مشکل روبه‌رو شد.</string>
+    <string name="reader_font_size_title">اندازهٔ قلم شعر</string>
+    <string name="reader_font_size_small">کوچک</string>
+    <string name="reader_font_size_medium">متوسط</string>
+    <string name="reader_font_size_large">بزرگ</string>
+    <string name="reader_font_size_extra_large">خیلی بزرگ</string>
+</resources>

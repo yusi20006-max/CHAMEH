@@ -1,0 +1,411 @@
+package ir.chameh.app.data.local.repository
+
+import androidx.room.withTransaction
+import ir.chameh.app.data.local.database.ChamehDatabase
+import ir.chameh.app.data.local.entity.CollectionEntity
+import ir.chameh.app.data.local.entity.PoemEntity
+import ir.chameh.app.data.local.entity.PoetEntity
+import ir.chameh.app.data.local.entity.VerseEntity
+import ir.chameh.app.data.local.mapper.nullIfBlank
+import ir.chameh.app.data.local.mapper.toDomain
+import ir.chameh.app.data.local.mapper.toEntity
+import ir.chameh.app.domain.model.Collection
+import ir.chameh.app.domain.model.CollectionSummary
+import ir.chameh.app.domain.model.ImportProgress
+import ir.chameh.app.domain.model.ImportResult
+import ir.chameh.app.domain.model.LibraryStats
+import ir.chameh.app.domain.model.Poem
+import ir.chameh.app.domain.model.Poet
+import ir.chameh.app.domain.model.PoetImportBundle
+import ir.chameh.app.domain.model.PoetSummary
+import ir.chameh.app.domain.model.Verse
+import ir.chameh.app.domain.repository.LibraryRepository
+import ir.chameh.app.domain.text.PersianTextNormalizer
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+
+/**
+ * Room-backed offline implementation of [LibraryRepository].
+ *
+ * Ensures predictable ordering, non-destructive Persian text normalization, batched bulk
+ * verse writes, and atomic transactional imports with automatic rollback on failure.
+ */
+class LibraryRepositoryImpl(
+  private val database: ChamehDatabase,
+  private val clock: () -> Long = { System.currentTimeMillis() },
+) : LibraryRepository {
+
+  private val poetDao = database.poetDao()
+  private val collectionDao = database.collectionDao()
+  private val poemDao = database.poemDao()
+  private val verseDao = database.verseDao()
+
+  override fun observePoets(): Flow<List<Poet>> =
+    poetDao.observeAll().map { entities -> entities.map { it.toDomain() } }
+
+  override fun observePoetsPage(limit: Int, offset: Int): Flow<List<Poet>> {
+    require(limit > 0) { "limit must be positive" }
+    require(offset >= 0) { "offset must be non-negative" }
+    return poetDao.observePage(limit = limit, offset = offset).map { entities ->
+      entities.map { it.toDomain() }
+    }
+  }
+
+  override fun observePoetSummariesPage(limit: Int, offset: Int): Flow<List<PoetSummary>> {
+    require(limit > 0) { "limit must be positive" }
+    require(offset >= 0) { "offset must be non-negative" }
+    return poetDao.observePageWithCounts(limit = limit, offset = offset).map { rows ->
+      rows.map { row ->
+        PoetSummary(
+          poet = row.poet.toDomain(),
+          collectionCount = row.collectionCount,
+          poemCount = row.poemCount,
+        )
+      }
+    }
+  }
+
+  override fun observePoetById(poetId: Long): Flow<Poet?> =
+    poetDao.observeById(poetId).map { it?.toDomain() }
+
+  override suspend fun getPoetById(poetId: Long): Poet? = poetDao.getById(poetId)?.toDomain()
+
+  override suspend fun getPoetBySlug(slug: String): Poet? = poetDao.getBySlug(slug)?.toDomain()
+
+  override fun observeCollectionsByPoet(poetId: Long): Flow<List<Collection>> =
+    collectionDao.observeByPoetId(poetId).map { entities -> entities.map { it.toDomain() } }
+
+  override fun observeCollectionSummariesByPoet(poetId: Long): Flow<List<CollectionSummary>> =
+    collectionDao.observeByPoetIdWithPoemCount(poetId).map { rows ->
+      rows.map { row ->
+        CollectionSummary(
+          collection = row.collection.toDomain(),
+          poemCount = row.poemCount,
+        )
+      }
+    }
+
+  override fun observeCollectionById(collectionId: Long): Flow<Collection?> =
+    collectionDao.observeById(collectionId).map { it?.toDomain() }
+
+  override suspend fun getCollectionById(collectionId: Long): Collection? =
+    collectionDao.getById(collectionId)?.toDomain()
+
+  override fun observePoemsByCollection(collectionId: Long): Flow<List<Poem>> =
+    poemDao.observeByCollectionId(collectionId).map { entities -> entities.map { it.toDomain() } }
+
+  override fun observePoemsPageByCollection(
+    collectionId: Long,
+    limit: Int,
+    offset: Int,
+  ): Flow<List<Poem>> {
+    require(limit > 0) { "limit must be positive" }
+    require(offset >= 0) { "offset must be non-negative" }
+    return poemDao
+      .observePageByCollectionId(collectionId = collectionId, limit = limit, offset = offset)
+      .map { entities -> entities.map { it.toDomain() } }
+  }
+
+  override fun observePoemCountByCollection(collectionId: Long): Flow<Int> =
+    poemDao.observeCountByCollectionId(collectionId)
+
+  override fun observePoemById(poemId: Long): Flow<Poem?> =
+    poemDao.observeById(poemId).map { it?.toDomain() }
+
+  override suspend fun getPoemById(poemId: Long): Poem? = poemDao.getById(poemId)?.toDomain()
+
+  override fun observeVersesByPoem(poemId: Long): Flow<List<Verse>> =
+    verseDao.observeByPoemId(poemId).map { entities -> entities.map { it.toDomain() } }
+
+  override suspend fun getVersesByPoem(poemId: Long): List<Verse> =
+    verseDao.getByPoemId(poemId).map { it.toDomain() }
+
+  override fun observePoetCount(): Flow<Int> = poetDao.observeCount()
+
+  override fun observeCollectionCount(): Flow<Int> = collectionDao.observeCount()
+
+  override fun observePoemCount(): Flow<Int> = poemDao.observeCount()
+
+  override fun observeVerseCount(): Flow<Int> = verseDao.observeCount()
+
+  override fun observeLibraryStats(): Flow<LibraryStats> =
+    combine(
+      poetDao.observeCount(),
+      collectionDao.observeCount(),
+      poemDao.observeCount(),
+      verseDao.observeCount(),
+    ) { poets, collections, poems, verses ->
+      LibraryStats(
+        poetCount = poets,
+        collectionCount = collections,
+        poemCount = poems,
+        verseCount = verses,
+      )
+    }
+
+  override suspend fun insertPoet(poet: Poet): Long {
+    require(poet.slug.isNotBlank()) { "Poet slug must not be blank" }
+    require(poet.name.isNotBlank()) { "Poet name must not be blank" }
+    return poetDao.insert(poet.toEntity(nowMillis = clock()))
+  }
+
+  override suspend fun insertCollection(collection: Collection): Long {
+    require(collection.slug.isNotBlank()) { "Collection slug must not be blank" }
+    require(collection.title.isNotBlank()) { "Collection title must not be blank" }
+    return collectionDao.insert(collection.toEntity(nowMillis = clock()))
+  }
+
+  override suspend fun insertPoem(poem: Poem): Long {
+    require(poem.slug.isNotBlank()) { "Poem slug must not be blank" }
+    require(poem.title.isNotBlank()) { "Poem title must not be blank" }
+    return poemDao.insert(poem.toEntity(nowMillis = clock()))
+  }
+
+  override suspend fun insertVerses(verses: List<Verse>): List<Long> {
+    if (verses.isEmpty()) return emptyList()
+    verses.forEach { require(it.position >= 0) { "Verse position must be non-negative" } }
+    val now = clock()
+    return database.withTransaction {
+      val insertedIds = ArrayList<Long>(verses.size)
+      verses.chunked(VERSE_BATCH_SIZE).forEach { chunk ->
+        insertedIds += verseDao.insertAll(chunk.map { it.toEntity(nowMillis = now) })
+      }
+      insertedIds
+    }
+  }
+
+  override suspend fun deletePoet(poetId: Long): Boolean = poetDao.deleteById(poetId) > 0
+
+  override suspend fun deleteCollection(collectionId: Long): Boolean =
+    collectionDao.deleteById(collectionId) > 0
+
+  override suspend fun deletePoem(poemId: Long): Boolean = poemDao.deleteById(poemId) > 0
+
+  override suspend fun importPoetBundle(
+    bundle: PoetImportBundle,
+    onProgress: ((ImportProgress) -> Unit)?,
+  ): ImportResult {
+    val poetSlug = bundle.slug.trim()
+    require(poetSlug.isNotEmpty()) { "Poet slug must not be blank" }
+    require(bundle.name.isNotBlank()) { "Poet name must not be blank" }
+
+    val poetSourceType = bundle.sourceType.nullIfBlank()
+    val poetSourceId = bundle.sourceId.nullIfBlank()
+    val totalCollections = bundle.collections.size
+    val totalPoems = bundle.collections.sumOf { it.poems.size }
+    val now = clock()
+
+    return database.withTransaction {
+      // Safe upsert: match by (sourceType, sourceId) first so upstream slug renames never fail
+      // unique constraints, then fall back to slug. Update in-place without triggering CASCADE.
+      val existingPoet =
+        if (poetSourceType != null && poetSourceId != null) {
+          poetDao.getBySource(sourceType = poetSourceType, sourceId = poetSourceId)
+            ?: poetDao.getBySlug(poetSlug)
+        } else {
+          poetDao.getBySlug(poetSlug)
+        }
+
+      val poetId =
+        if (existingPoet != null) {
+          poetDao.update(
+            existingPoet.copy(
+              name = bundle.name,
+              normalizedName = PersianTextNormalizer.normalizePoetName(bundle.name),
+              slug = poetSlug,
+              sourceType = poetSourceType,
+              sourceId = poetSourceId,
+              description = bundle.description,
+              birthYear = bundle.birthYear,
+              deathYear = bundle.deathYear,
+              imageUrl = bundle.imageUrl,
+              sortOrder = bundle.sortOrder,
+              updatedAt = now,
+            ),
+          )
+          existingPoet.id
+        } else {
+          poetDao.insert(
+            PoetEntity(
+              name = bundle.name,
+              normalizedName = PersianTextNormalizer.normalizePoetName(bundle.name),
+              slug = poetSlug,
+              sourceType = poetSourceType,
+              sourceId = poetSourceId,
+              description = bundle.description,
+              birthYear = bundle.birthYear,
+              deathYear = bundle.deathYear,
+              imageUrl = bundle.imageUrl,
+              sortOrder = bundle.sortOrder,
+              createdAt = now,
+              updatedAt = now,
+            ),
+          )
+        }
+
+      var processedCollections = 0
+      var processedPoems = 0
+      var totalVersesImported = 0
+
+      for (collectionBundle in bundle.collections) {
+        val collectionSlug = collectionBundle.slug.trim()
+        require(collectionSlug.isNotEmpty()) { "Collection slug must not be blank" }
+        require(collectionBundle.title.isNotBlank()) { "Collection title must not be blank" }
+
+        val collectionSourceType = collectionBundle.sourceType.nullIfBlank() ?: poetSourceType
+        val collectionSourceId = collectionBundle.sourceId.nullIfBlank()
+
+        val existingCollection =
+          if (collectionSourceType != null && collectionSourceId != null) {
+            collectionDao.getByPoetIdAndSource(
+              poetId = poetId,
+              sourceType = collectionSourceType,
+              sourceId = collectionSourceId,
+            ) ?: collectionDao.getByPoetIdAndSlug(poetId = poetId, slug = collectionSlug)
+          } else {
+            collectionDao.getByPoetIdAndSlug(poetId = poetId, slug = collectionSlug)
+          }
+
+        val collectionId =
+          if (existingCollection != null) {
+            collectionDao.update(
+              existingCollection.copy(
+                title = collectionBundle.title,
+                normalizedTitle = PersianTextNormalizer.normalizeTitle(collectionBundle.title),
+                description = collectionBundle.description,
+                sortOrder = collectionBundle.sortOrder,
+                slug = collectionSlug,
+                sourceType = collectionSourceType,
+                sourceId = collectionSourceId,
+                updatedAt = now,
+              ),
+            )
+            existingCollection.id
+          } else {
+            collectionDao.insert(
+              CollectionEntity(
+                poetId = poetId,
+                title = collectionBundle.title,
+                normalizedTitle = PersianTextNormalizer.normalizeTitle(collectionBundle.title),
+                description = collectionBundle.description,
+                sortOrder = collectionBundle.sortOrder,
+                slug = collectionSlug,
+                sourceType = collectionSourceType,
+                sourceId = collectionSourceId,
+                createdAt = now,
+                updatedAt = now,
+              ),
+            )
+          }
+
+        for (poemBundle in collectionBundle.poems) {
+          val poemSlug = poemBundle.slug.trim()
+          require(poemSlug.isNotEmpty()) { "Poem slug must not be blank" }
+          require(poemBundle.title.isNotBlank()) { "Poem title must not be blank" }
+
+          val poemSourceType = poemBundle.sourceType.nullIfBlank() ?: collectionSourceType
+          val poemSourceId = poemBundle.sourceId.nullIfBlank()
+
+          val existingPoem =
+            if (poemSourceType != null && poemSourceId != null) {
+              poemDao.getByCollectionIdAndSource(
+                collectionId = collectionId,
+                sourceType = poemSourceType,
+                sourceId = poemSourceId,
+              ) ?: poemDao.getByCollectionIdAndSlug(collectionId = collectionId, slug = poemSlug)
+            } else {
+              poemDao.getByCollectionIdAndSlug(collectionId = collectionId, slug = poemSlug)
+            }
+
+          val poemId =
+            if (existingPoem != null) {
+              poemDao.update(
+                existingPoem.copy(
+                  title = poemBundle.title,
+                  normalizedTitle = PersianTextNormalizer.normalizeTitle(poemBundle.title),
+                  poemType = poemBundle.poemType,
+                  excerpt = poemBundle.excerpt,
+                  sortOrder = poemBundle.sortOrder,
+                  slug = poemSlug,
+                  sourceType = poemSourceType,
+                  sourceId = poemSourceId,
+                  updatedAt = now,
+                ),
+              )
+              // Replace verses cleanly inside the same transaction.
+              verseDao.deleteByPoemId(existingPoem.id)
+              existingPoem.id
+            } else {
+              poemDao.insert(
+                PoemEntity(
+                  collectionId = collectionId,
+                  title = poemBundle.title,
+                  normalizedTitle = PersianTextNormalizer.normalizeTitle(poemBundle.title),
+                  poemType = poemBundle.poemType,
+                  excerpt = poemBundle.excerpt,
+                  sortOrder = poemBundle.sortOrder,
+                  slug = poemSlug,
+                  sourceType = poemSourceType,
+                  sourceId = poemSourceId,
+                  createdAt = now,
+                  updatedAt = now,
+                ),
+              )
+            }
+
+          if (poemBundle.verses.isNotEmpty()) {
+            poemBundle.verses.chunked(VERSE_BATCH_SIZE).forEach { verseChunk ->
+              val entities =
+                verseChunk.map { verse ->
+                  require(verse.position >= 0) { "Verse position must be non-negative" }
+                  VerseEntity(
+                    poemId = poemId,
+                    position = verse.position,
+                    text = verse.text,
+                    normalizedText = PersianTextNormalizer.normalizeVerseText(verse.text),
+                    firstHemistich = verse.firstHemistich,
+                    secondHemistich = verse.secondHemistich,
+                    createdAt = now,
+                  )
+                }
+              verseDao.insertAll(entities)
+              totalVersesImported += entities.size
+            }
+          }
+
+          processedPoems++
+          onProgress?.invoke(
+            ImportProgress(
+              processedCollections = processedCollections,
+              totalCollections = totalCollections,
+              processedPoems = processedPoems,
+              totalPoems = totalPoems,
+            ),
+          )
+        }
+
+        processedCollections++
+        onProgress?.invoke(
+          ImportProgress(
+            processedCollections = processedCollections,
+            totalCollections = totalCollections,
+            processedPoems = processedPoems,
+            totalPoems = totalPoems,
+          ),
+        )
+      }
+
+      ImportResult(
+        poetId = poetId,
+        collectionsImported = processedCollections,
+        poemsImported = processedPoems,
+        versesImported = totalVersesImported,
+      )
+    }
+  }
+
+  companion object {
+    const val VERSE_BATCH_SIZE = 500
+  }
+}

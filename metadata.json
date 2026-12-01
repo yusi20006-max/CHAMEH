@@ -1,0 +1,6 @@
+{
+  "name": "چامه",
+  "description": "کتابخانهٔ شعر فارسی — نسخهٔ پایهٔ آفلاین، مینیمال و فارسی‌محور با چهار تم اختصاصی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal open poetry book outline centered inside the 66dp adaptive safe zone -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,42 C48,38 40,37 33,39 L33,67 C40,65 48,66 54,70 C60,66 68,65 75,67 L75,39 C68,37 60,38 54,42 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#ECEFF4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,42 L54,70"
+        android:strokeWidth="2.8"
+        android:strokeColor="#6E9AE8"
+        android:strokeLineCap="round" />
+    <!-- Subtle poetic verse lines -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M40,48 L47,48 M40,54 L47,54 M61,48 L68,48 M61,54 L68,54"
+        android:strokeWidth="2.2"
+        android:strokeColor="#93A8C7"
+        android:strokeLineCap="round" />
+</vector>
