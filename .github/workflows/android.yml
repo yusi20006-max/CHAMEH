@@ -95,6 +95,19 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      # GitHub-hosted Ubuntu runners expose /dev/kvm but may not grant the
+      # runner user access by default. Apply the documented udev rule and
+      # verify read/write access before launching the x86_64 emulator.
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
       - name: Run connected instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -102,9 +115,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics -camera-back none
           disable-animations: true
           disable-linux-hw-accel: false
+          emulator-boot-timeout: 600
           script: |
             set +e
             ./gradlew --no-daemon connectedDebugAndroidTest
