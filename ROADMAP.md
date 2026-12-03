@@ -61,14 +61,6 @@
 
 ### مرحله ۴ — دریافت انتخابی محتوا و ورود دیتاست گنجور (`v0.4.0`) — **تکمیل‌شده ✅**
 
-### مرحلهٔ ۴.۱ — تثبیت مستقل نسخهٔ `v0.4.1` — **در حال اجرا 🔧**
-- اصلاح CI برای ساخت keystore موقت Debug بدون افزودن کلید انتشار به مخزن.
-- جلوگیری از بازنویسی وضعیت `CANCELLED` توسط به‌روزرسانی دیررس پیشرفت.
-- انتقال اتمیک و شرطی وضعیت دانلود به `CANCELLED` پیش از توقف WorkManager، بدون امکان تبدیل وظیفهٔ تکمیل‌شده به لغوشده.
-- اصلاح ذخیره‌سازی Slug رفع‌تداخل‌شدهٔ شعر و تست رگرسیون برای برخورد منبع دستی/گنجور.
-- تکمیل Attribution و تفکیک مجوز کد سرویس از حقوق متن شعرها.
-- اصلاح README و مقادیر مستندات.
-- معیار خروج: Build + تمام Unit/Robolectric tests + Lint سبز در CI و بازبینی PR.
 - اتصال واقعی HTTPS به API عمومی گنجور (`https://api.ganjoor.net/`) با Retrofit + OkHttp + Moshi (`GanjoorApi`، `GanjoorRemoteDataSource`، `GanjoorMappers`، `GanjoorRepositoryImpl`) و انتساب صریح منبع در UI
 - صفحات کاتالوگ گنجور (`GanjoorCatalogScreen`) با جست‌وجوی نرمال‌شدهٔ فارسی، صفحه‌بندی و وضعیت دانلود، و صفحهٔ جزئیات دریافت شاعر (`DownloadPoetDetailScreen`) با انتخاب دسته‌ای یا تکی مجموعه‌ها
 - مدیریت پایدار دانلودها (`ChamehDatabase` نسخهٔ ۲ با `DownloadTaskEntity`، `DownloadTaskDao` و Migration رسمی `MIGRATION_1_2` تست‌شده با `MigrationTestHelper`)، صف پس‌زمینه با `WorkManager` (`GanjoorDownloadWorker`)، محدودیت شبکه و بازیابی خودکار در شروع برنامه (`recoverInterruptedTasks`)
@@ -82,6 +74,15 @@
   - Instrumented Tests (`connectedDebugAndroidTest`): **NOT RUN** (نبود Emulator/ADB در محیط ابری)
 
 ---
+
+### مرحلهٔ ۴.۱ — تثبیت مستقل نسخهٔ `v0.4.1` — **در حال اجرا 🔧**
+- اصلاح CI برای ساخت keystore موقت Debug بدون افزودن کلید انتشار به مخزن.
+- جلوگیری از بازنویسی وضعیت `CANCELLED` توسط به‌روزرسانی دیررس پیشرفت.
+- انتقال اتمیک و شرطی وضعیت دانلود به `CANCELLED` پیش از توقف WorkManager، بدون امکان تبدیل وظیفهٔ تکمیل‌شده به لغوشده.
+- اصلاح ذخیره‌سازی Slug رفع‌تداخل‌شدهٔ شعر و تست رگرسیون برای برخورد منبع دستی/گنجور.
+- تکمیل Attribution و تفکیک مجوز کد سرویس از حقوق متن شعرها.
+- اصلاح README و مقادیر مستندات.
+- معیار خروج: Build + تمام Unit/Robolectric tests + Lint سبز در CI و بازبینی PR.
 
 ### مرحله ۵ — جست‌وجوی واقعی فارسی، نشانه‌گذاری و تنظیمات مطالعه (`v0.5.0`) — **پس از تثبیت ۴.۱ ⏭️**
 - افزودن جست‌وجوی تمام‌متن آفلاین (FTS4/FTS5 + Migration تست‌شدهٔ `2 -> 3`) بر پایهٔ `PersianTextNormalizer`
