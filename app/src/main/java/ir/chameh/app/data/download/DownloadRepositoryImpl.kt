@@ -175,14 +175,14 @@ class DownloadRepositoryImpl(
     val status = DownloadStatus.entries.firstOrNull { it.name == task.status } ?: return false
     if (!status.isActive) return false
 
+    // Win the database state transition before asking WorkManager to stop the worker.
+    // A worker that finishes concurrently can no longer turn a completed task into CANCELLED,
+    // and its late progress/completion writes are rejected by the DAO guards.
+    val updated = taskDao.markCancelled(taskId = taskId, updatedAt = clock())
+    if (updated == 0) return false
+
     scheduler.cancel(taskId = taskId, ganjoorPoetId = task.ganjoorPoetId)
-    val updated =
-      taskDao.markStatus(
-        taskId = taskId,
-        status = DownloadStatus.CANCELLED.name,
-        updatedAt = clock(),
-      )
-    return updated > 0
+    return true
   }
 
   override suspend fun retryDownload(taskId: String): Boolean =
