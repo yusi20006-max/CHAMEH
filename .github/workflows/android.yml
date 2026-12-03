@@ -101,14 +101,16 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
-
-      - name: Capture emulator logcat on failure
-        if: failure()
-        run: |
-          mkdir -p app/build/ci-emulator-logs
-          adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true
-          adb shell dumpsys activity activities > app/build/ci-emulator-logs/activities.txt || true
+          script: |
+            set +e
+            ./gradlew --no-daemon connectedDebugAndroidTest
+            test_status=$?
+            if [ "$test_status" -ne 0 ]; then
+              mkdir -p app/build/ci-emulator-logs
+              adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true
+              adb shell dumpsys activity activities > app/build/ci-emulator-logs/activities.txt || true
+            fi
+            exit "$test_status"
 
       - name: Upload instrumentation reports and emulator logs
         if: always()
