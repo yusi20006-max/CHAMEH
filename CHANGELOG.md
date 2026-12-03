@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Complete Stage 4.1 stabilization in merged PR #1 (`3c434003c1e4bc99465cd82bbbcf14750deaac51`); this is not a published `0.4.1` release and the app version metadata remains `0.4.0` / versionCode `4`.
 - Generate an ephemeral debug keystore in GitHub Actions so Debug builds do not depend on a developer-local signing file.
 - Reject late download progress updates after cancellation and make cancellation a conditional database transition before stopping WorkManager, preventing completed tasks from being relabeled as cancelled.
 - Persist the collision-resolved poem slug during source-isolated imports.
@@ -51,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Four Room DAOs (`PoetDao`, `CollectionDao`, `PoemDao`, `VerseDao`) with predictable ordering, reactive `Flow` queries, pagination (`LIMIT/OFFSET`), and safe `ABORT` conflict handling.
 - `LibraryRepository` interface and `LibraryRepositoryImpl` with batched verse inserts (`500` per batch) and atomic transactional `importPoetBundle` with progress reporting and rollback on failure.
 - Lightweight singleton lifecycle wiring via `DatabaseModule` and lazy properties on `ChamehApplication` without adding Hilt overhead.
-- Architecture documentation in `docs/DATA_ARCHITECTURE.md` and `ROADMAP.md` tracking continuous AI Studio milestones.
+- Architecture documentation in `docs/DATA_ARCHITECTURE.md` and `ROADMAP.md` tracking the staged GitHub development plan.
 - 25 new verified tests: `PersianTextNormalizerTest` (13), `ChamehDatabaseTest` (6 real in-memory Room tests), and `LibraryRepositoryTest` (6 real Room-backed repository tests), alongside all 17 preserved `v0.1.0` tests (42/42 passing).
 
 ### Fixed (Targeted Quality Gate)
