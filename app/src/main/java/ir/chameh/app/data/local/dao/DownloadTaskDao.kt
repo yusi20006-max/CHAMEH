@@ -110,7 +110,7 @@ interface DownloadTaskDao {
         local_poet_id = :localPoetId,
         updated_at = :updatedAt,
         completed_at = :completedAt
-    WHERE id = :taskId
+    WHERE id = :taskId AND status != 'CANCELLED'
     """,
   )
   suspend fun markCompleted(
@@ -133,7 +133,7 @@ interface DownloadTaskDao {
     SET status = :status,
         error_message = :errorMessage,
         updated_at = :updatedAt
-    WHERE id = :taskId
+    WHERE id = :taskId AND status != 'CANCELLED'
     """,
   )
   suspend fun markFailed(
@@ -149,7 +149,7 @@ interface DownloadTaskDao {
     SET status = :status,
         error_message = NULL,
         updated_at = :updatedAt
-    WHERE id = :taskId
+    WHERE id = :taskId AND status != 'CANCELLED'
     """,
   )
   suspend fun markStatus(

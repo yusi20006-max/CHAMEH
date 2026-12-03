@@ -197,14 +197,35 @@ class LibraryRepositoryImpl(
     val now = clock()
 
     return database.withTransaction {
-      // Safe upsert: match by (sourceType, sourceId) first so upstream slug renames never fail
-      // unique constraints, then fall back to slug. Update in-place without triggering CASCADE.
-      val existingPoet =
+      val existingPoetBySource =
         if (poetSourceType != null && poetSourceId != null) {
           poetDao.getBySource(sourceType = poetSourceType, sourceId = poetSourceId)
-            ?: poetDao.getBySlug(poetSlug)
         } else {
-          poetDao.getBySlug(poetSlug)
+          null
+        }
+
+      val existingPoetBySlug = poetDao.getBySlug(poetSlug)
+
+      val existingPoet =
+        when {
+          existingPoetBySource != null -> existingPoetBySource
+          existingPoetBySlug != null &&
+            (existingPoetBySlug.sourceType == null || existingPoetBySlug.sourceType == poetSourceType) ->
+            existingPoetBySlug
+          else -> null
+        }
+
+      val resolvedPoetSlug =
+        if (existingPoet == null && existingPoetBySlug != null) {
+          var candidate = poetSlug
+          var suffix = 2
+          while (poetDao.getBySlug(candidate) != null) {
+            candidate = "$poetSlug-$suffix"
+            suffix++
+          }
+          candidate
+        } else {
+          poetSlug
         }
 
       val poetId =
@@ -213,7 +234,7 @@ class LibraryRepositoryImpl(
             existingPoet.copy(
               name = bundle.name,
               normalizedName = PersianTextNormalizer.normalizePoetName(bundle.name),
-              slug = poetSlug,
+              slug = resolvedPoetSlug,
               sourceType = poetSourceType,
               sourceId = poetSourceId,
               description = bundle.description,
@@ -230,7 +251,7 @@ class LibraryRepositoryImpl(
             PoetEntity(
               name = bundle.name,
               normalizedName = PersianTextNormalizer.normalizePoetName(bundle.name),
-              slug = poetSlug,
+              slug = resolvedPoetSlug,
               sourceType = poetSourceType,
               sourceId = poetSourceId,
               description = bundle.description,
@@ -256,15 +277,41 @@ class LibraryRepositoryImpl(
         val collectionSourceType = collectionBundle.sourceType.nullIfBlank() ?: poetSourceType
         val collectionSourceId = collectionBundle.sourceId.nullIfBlank()
 
-        val existingCollection =
+        val existingCollectionBySource =
           if (collectionSourceType != null && collectionSourceId != null) {
             collectionDao.getByPoetIdAndSource(
               poetId = poetId,
               sourceType = collectionSourceType,
               sourceId = collectionSourceId,
-            ) ?: collectionDao.getByPoetIdAndSlug(poetId = poetId, slug = collectionSlug)
+            )
           } else {
-            collectionDao.getByPoetIdAndSlug(poetId = poetId, slug = collectionSlug)
+            null
+          }
+
+        val existingCollectionBySlug =
+          collectionDao.getByPoetIdAndSlug(poetId = poetId, slug = collectionSlug)
+
+        val existingCollection =
+          when {
+            existingCollectionBySource != null -> existingCollectionBySource
+            existingCollectionBySlug != null &&
+              (existingCollectionBySlug.sourceType == null ||
+                existingCollectionBySlug.sourceType == collectionSourceType) ->
+              existingCollectionBySlug
+            else -> null
+          }
+
+        val resolvedCollectionSlug =
+          if (existingCollection == null && existingCollectionBySlug != null) {
+            var candidate = collectionSlug
+            var suffix = 2
+            while (collectionDao.getByPoetIdAndSlug(poetId = poetId, slug = candidate) != null) {
+              candidate = "$collectionSlug-$suffix"
+              suffix++
+            }
+            candidate
+          } else {
+            collectionSlug
           }
 
         val collectionId =
@@ -275,7 +322,7 @@ class LibraryRepositoryImpl(
                 normalizedTitle = PersianTextNormalizer.normalizeTitle(collectionBundle.title),
                 description = collectionBundle.description,
                 sortOrder = collectionBundle.sortOrder,
-                slug = collectionSlug,
+                slug = resolvedCollectionSlug,
                 sourceType = collectionSourceType,
                 sourceId = collectionSourceId,
                 updatedAt = now,
@@ -290,7 +337,7 @@ class LibraryRepositoryImpl(
                 normalizedTitle = PersianTextNormalizer.normalizeTitle(collectionBundle.title),
                 description = collectionBundle.description,
                 sortOrder = collectionBundle.sortOrder,
-                slug = collectionSlug,
+                slug = resolvedCollectionSlug,
                 sourceType = collectionSourceType,
                 sourceId = collectionSourceId,
                 createdAt = now,
@@ -307,15 +354,41 @@ class LibraryRepositoryImpl(
           val poemSourceType = poemBundle.sourceType.nullIfBlank() ?: collectionSourceType
           val poemSourceId = poemBundle.sourceId.nullIfBlank()
 
-          val existingPoem =
+          val existingPoemBySource =
             if (poemSourceType != null && poemSourceId != null) {
               poemDao.getByCollectionIdAndSource(
                 collectionId = collectionId,
                 sourceType = poemSourceType,
                 sourceId = poemSourceId,
-              ) ?: poemDao.getByCollectionIdAndSlug(collectionId = collectionId, slug = poemSlug)
+              )
             } else {
-              poemDao.getByCollectionIdAndSlug(collectionId = collectionId, slug = poemSlug)
+              null
+            }
+
+          val existingPoemBySlug =
+            poemDao.getByCollectionIdAndSlug(collectionId = collectionId, slug = poemSlug)
+
+          val existingPoem =
+            when {
+              existingPoemBySource != null -> existingPoemBySource
+              existingPoemBySlug != null &&
+                (existingPoemBySlug.sourceType == null ||
+                  existingPoemBySlug.sourceType == poemSourceType) ->
+                existingPoemBySlug
+              else -> null
+            }
+
+          val resolvedPoemSlug =
+            if (existingPoem == null && existingPoemBySlug != null) {
+              var candidate = poemSlug
+              var suffix = 2
+              while (poemDao.getByCollectionIdAndSlug(collectionId = collectionId, slug = candidate) != null) {
+                candidate = "$poemSlug-$suffix"
+                suffix++
+              }
+              candidate
+            } else {
+              poemSlug
             }
 
           val poemId =
@@ -327,7 +400,7 @@ class LibraryRepositoryImpl(
                   poemType = poemBundle.poemType,
                   excerpt = poemBundle.excerpt,
                   sortOrder = poemBundle.sortOrder,
-                  slug = poemSlug,
+                  slug = resolvedPoemSlug,
                   sourceType = poemSourceType,
                   sourceId = poemSourceId,
                   updatedAt = now,
