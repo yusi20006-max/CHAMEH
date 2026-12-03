@@ -11,7 +11,7 @@
 1. **فاز ۱ — دریافت فرادادهٔ شاعر:** فراخوانی `ganjoorRepository.fetchPoetDetail(ganjoorPoetId)` و دریافت مشخصات شاعر (`RemotePoetSummary`) به‌همراه فهرست گره‌های مجموعه.
 2. **فاز ۲ — پیمایش بدون چرخهٔ درخت زیربخش‌ها (`traverseCategoryTree`):**
    - استفاده از جست‌وجوی سطح‌به‌سطح (`BFS` با `ArrayDeque`) و مجموعهٔ `visitedCats` برای پیشگیری از حلقه‌های نامتناهی در دسته‌بندی‌های تو در تو.
-   - یکتاسازی اشعار هر مجموعه با `seenPoemIds` و محدودیت ایمنی `MAX_CATEGORIES_PER_COLLECTION = 250` و `MAX_POEMS_PER_TASK = 25_000`.
+   - یکتاسازی اشعار هر مجموعه با `seenPoemIds` و محدودیت ایمنی `MAX_CATEGORIES_PER_COLLECTION = 500` و `MAX_POEMS_PER_TASK = 50_000`.
 3. **فاز ۳ — دریافت جریانی اشعار و ذخیره در فایل موقت (`ganjoor_staging`):**
    - هر شعر به‌صورت ترتیبی دریافت و ابیات آن با `GanjoorMappers.mapVersesToImportInputs` به `VerseImportInput` تبدیل می‌شوند.
    - رکوردهای متادیتا، مجموعه و شعر خط‌به‌خط در قالب NDJSON (`UTF-8`) در `cacheRootDir/ganjoor_staging/<safeTaskId>.ndjson` نوشته می‌شوند (`BufferedWriter`) تا رم دستگاه با انباشت هزاران شعر اشباع نشود.
