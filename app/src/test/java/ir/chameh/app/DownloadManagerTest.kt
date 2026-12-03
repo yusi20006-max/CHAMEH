@@ -220,6 +220,43 @@ class DownloadManagerTest {
   }
 
   @Test
+  fun completedTaskCannotBeChangedToCancelled() = runBlocking {
+    val taskId =
+      (repository.enqueueDownload(
+        DownloadRequest(
+          ganjoorPoetId = 13,
+          poetName = "آزمون تکمیل",
+          scope = DownloadScope.SELECTED_COLLECTIONS,
+          collections = listOf(DownloadCollectionSelection(130, "مجموعه", "collection")),
+        ),
+      ) as EnqueueDownloadResult.Enqueued).taskId
+
+    assertEquals(
+      1,
+      database.downloadTaskDao().markCompleted(
+        taskId = taskId,
+        status = DownloadStatus.COMPLETED.name,
+        processedCollections = 1,
+        totalCollections = 1,
+        processedPoems = 1,
+        totalPoems = 1,
+        processedVerses = 2,
+        payloadBytes = 512L,
+        localPoetId = 1L,
+        updatedAt = nowMillis + 1L,
+        completedAt = nowMillis + 1L,
+      ),
+    )
+
+    assertFalse(repository.cancelDownload(taskId))
+    assertTrue(fakeScheduler.cancelledCalls.isEmpty())
+    assertEquals(
+      DownloadStatus.COMPLETED,
+      repository.observeTasksForPoet(13).first().single().status,
+    )
+  }
+
+  @Test
   fun recoverInterruptedTasksRequeuesOnlyTasksMissingActiveWork() = runBlocking {
     val task1 =
       (repository.enqueueDownload(
