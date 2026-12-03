@@ -145,6 +145,34 @@ fun AboutScreen(
 
         Spacer(modifier = Modifier.height(28.dp))
 
+        HorizontalDivider(thickness = 1.dp, color = colors.divider)
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+          text = "منبع محتوا و حقوق استفاده",
+          style = typography.label,
+          color = colors.accent,
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+          text = "بخشی از آثار این برنامه از سرویس عمومی گنجور دریافت می‌شود. منبع: ganjoor.net",
+          style = typography.body,
+          color = colors.mainText,
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+          text = "مجوز نرم‌افزار GanjoorService (GPL-3.0) به‌معنای مجوز یکسان برای متن شعرها نیست. حقوق و شرایط بازنشر هر اثر، به‌ویژه آثار معاصر، باید جداگانه بررسی شود.",
+          style = typography.bodySmall,
+          color = colors.secondaryText,
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
         Text(
           text = stringResource(R.string.about_version_title),
           style = typography.label,

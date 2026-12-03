@@ -81,7 +81,7 @@ interface DownloadTaskDao {
         processed_verses = :processedVerses,
         payload_bytes = :payloadBytes,
         updated_at = :updatedAt
-    WHERE id = :taskId
+    WHERE id = :taskId AND status != 'CANCELLED'
     """,
   )
   suspend fun updateProgress(
@@ -157,6 +157,18 @@ interface DownloadTaskDao {
     status: String,
     updatedAt: Long,
   ): Int
+
+  @Query(
+    """
+    UPDATE download_tasks
+    SET status = 'CANCELLED',
+        error_message = NULL,
+        updated_at = :updatedAt
+    WHERE id = :taskId
+      AND status IN ('QUEUED', 'DOWNLOADING', 'VERIFYING', 'IMPORTING', 'RETRYING')
+    """,
+  )
+  suspend fun markCancelled(taskId: String, updatedAt: Long): Int
 
   @Query("DELETE FROM download_tasks WHERE id = :taskId")
   suspend fun deleteById(taskId: String): Int

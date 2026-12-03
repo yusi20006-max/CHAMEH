@@ -43,7 +43,7 @@
 - **کلاس زمان‌بند:** `WorkManagerDownloadScheduler` (از طریق واسط `DownloadWorkScheduler`)
 - **قید شبکه:** `NetworkType.CONNECTED`
 - **سیاست یکتایی (`UniqueWork`):** `ganjoor_download_poet_<ganjoorPoetId>` با `ExistingWorkPolicy.REPLACE`
-- **سیاست Backoff:** `BackoffPolicy.EXPONENTIAL` با شروع `15` ثانیه و سقف تلاش مجدد `MAX_RUN_ATTEMPTS = 3` (`GanjoorDownloadWorker`).
+- **سیاست Backoff:** `BackoffPolicy.EXPONENTIAL` با شروع `15` ثانیه و سقف تلاش مجدد `MAX_WORK_ATTEMPTS = 2` (`GanjoorDownloadWorker`).
 - **جلوگیری از کارهای تکراری:** `DownloadRepositoryImpl.enqueueDownload` تحت `Mutex` بررسی می‌کند آیا برای همان `(sourceType, ganjoorPoetId)` کاری در وضعیت فعال وجود دارد یا خیر؛ در صورت وجود، `EnqueueDownloadResult.DuplicateActive` برگردانده می‌شود.
 
 ---

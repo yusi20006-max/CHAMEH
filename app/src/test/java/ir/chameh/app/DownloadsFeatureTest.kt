@@ -263,9 +263,9 @@ class DownloadsFeatureTest {
     composeTestRule.onNodeWithTag("downloads_confirm_delete_button").performClick()
     composeTestRule.waitForIdle()
 
-    runBlocking {
-      assertNull(libraryRepository.getCollectionById(robaeeCollectionId))
-      assertEquals(1, libraryRepository.observeCollectionsByPoet(hafezPoetId).first().size)
+    awaitDatabaseCondition {
+      libraryRepository.getCollectionById(robaeeCollectionId) == null &&
+        libraryRepository.observeCollectionsByPoet(hafezPoetId).first().size == 1
     }
 
     // Delete full poet via confirmation dialog
@@ -276,11 +276,25 @@ class DownloadsFeatureTest {
     composeTestRule.onNodeWithTag("downloads_confirm_delete_button").performClick()
     composeTestRule.waitForIdle()
 
-    runBlocking {
-      assertNull(libraryRepository.getPoetById(hafezPoetId))
-      // Manual poet remained completely untouched
-      assertNotNull(libraryRepository.getPoetById(manualPoetId))
+    awaitDatabaseCondition {
+      libraryRepository.getPoetById(hafezPoetId) == null
     }
+    // Manual poet remained completely untouched
+    assertNotNull(runBlocking { libraryRepository.getPoetById(manualPoetId) })
+  }
+
+  private fun awaitDatabaseCondition(
+    timeoutMillis: Long = 5_000L,
+    condition: suspend () -> Boolean,
+  ) {
+    val deadline = System.currentTimeMillis() + timeoutMillis
+    while (System.currentTimeMillis() < deadline) {
+      shadowOf(Looper.getMainLooper()).idle()
+      composeTestRule.mainClock.advanceTimeBy(50L)
+      if (runBlocking { condition() }) return
+      Thread.sleep(15)
+    }
+    assertTrue("Database condition was not met within ${timeoutMillis}ms", runBlocking { condition() })
   }
 
   private class FakeScheduler : DownloadWorkScheduler {

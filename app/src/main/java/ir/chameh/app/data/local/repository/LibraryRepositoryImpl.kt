@@ -418,7 +418,7 @@ class LibraryRepositoryImpl(
                   poemType = poemBundle.poemType,
                   excerpt = poemBundle.excerpt,
                   sortOrder = poemBundle.sortOrder,
-                  slug = poemSlug,
+                  slug = resolvedPoemSlug,
                   sourceType = poemSourceType,
                   sourceId = poemSourceId,
                   createdAt = now,

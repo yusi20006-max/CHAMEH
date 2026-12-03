@@ -429,4 +429,62 @@ class LibraryRepositoryTest {
       assertEquals("ganjoor", repository.getCollectionById(colSourceA)?.sourceType)
       assertEquals("custom_pack", repository.getCollectionById(colSourceB)?.sourceType)
     }
+
+  @Test
+  fun importPoemSlugCollisionKeepsExistingManualPoemAndPersistsResolvedGanjoorSlug() = runBlocking {
+    val initial = PoetImportBundle(
+      name = "شاعر مشترک",
+      slug = "shared-poet",
+      sourceType = "ganjoor",
+      sourceId = "shared-poet-1",
+      collections = listOf(
+        CollectionImportBundle(
+          title = "دفتر مشترک",
+          slug = "shared-collection",
+          sourceType = "ganjoor",
+          sourceId = "shared-collection-1",
+          poems = emptyList(),
+        ),
+      ),
+    )
+    val imported = repository.importPoetBundle(initial)
+    val collectionId = repository.observeCollectionsByPoet(imported.poetId).first().single().id
+
+    repository.insertPoem(
+      Poem(
+        collectionId = collectionId,
+        title = "شعر دستی",
+        normalizedTitle = "",
+        sortOrder = 0,
+        slug = "shared-poem",
+        sourceType = "manual",
+        sourceId = "manual-poem-1",
+      ),
+    )
+
+    repository.importPoetBundle(
+      initial.copy(
+        collections = listOf(
+          initial.collections.single().copy(
+            poems = listOf(
+              PoemImportBundle(
+                title = "شعر گنجوری",
+                slug = "shared-poem",
+                sourceType = "ganjoor",
+                sourceId = "ganjoor-poem-1",
+                verses = listOf(VerseImportInput(position = 0, text = "بیت گنجوری")),
+              ),
+            ),
+          ),
+        ),
+      ),
+    )
+
+    val poems = repository.observePoemsByCollection(collectionId).first()
+    assertEquals(2, poems.size)
+    assertEquals(setOf("shared-poem", "shared-poem-2"), poems.map { it.slug }.toSet())
+    assertEquals("manual", poems.single { it.sourceId == "manual-poem-1" }.sourceType)
+    assertEquals("ganjoor", poems.single { it.sourceId == "ganjoor-poem-1" }.sourceType)
+  }
+
 }
