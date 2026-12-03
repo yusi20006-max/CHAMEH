@@ -14,18 +14,22 @@ import ir.chameh.app.core.settings.PoetryFontSize
 import ir.chameh.app.core.settings.SettingsRepository
 import ir.chameh.app.core.ui.theme.ChamehTheme
 import ir.chameh.app.core.ui.theme.ThemeMode
+import ir.chameh.app.domain.repository.DownloadRepository
+import ir.chameh.app.domain.repository.GanjoorRepository
 import ir.chameh.app.domain.repository.LibraryRepository
 import ir.chameh.app.navigation.AppNavigation
 import ir.chameh.app.navigation.ChamehRoute
 
 /**
  * Stateful root composable backed by [ChamehViewModel], [SettingsRepository], and
- * [LibraryRepository].
+ * library/Ganjoor/download repositories.
  */
 @Composable
 fun ChamehApp(
   settingsRepository: SettingsRepository,
   libraryRepository: LibraryRepository? = null,
+  ganjoorRepository: GanjoorRepository? = null,
+  downloadRepository: DownloadRepository? = null,
   modifier: Modifier = Modifier,
   navController: NavHostController = rememberNavController(),
   versionInfo: AppVersionInfo = AppVersionInfo.current(),
@@ -41,6 +45,8 @@ fun ChamehApp(
     poetryFontSize = settings.poetryFontSize,
     onSelectPoetryFontSize = viewModel::selectPoetryFontSize,
     libraryRepository = libraryRepository,
+    ganjoorRepository = ganjoorRepository,
+    downloadRepository = downloadRepository,
     modifier = modifier,
     navController = navController,
     versionInfo = versionInfo,
@@ -59,6 +65,8 @@ fun ChamehAppContent(
   navController: NavHostController = rememberNavController(),
   versionInfo: AppVersionInfo = AppVersionInfo.current(),
   libraryRepository: LibraryRepository? = null,
+  ganjoorRepository: GanjoorRepository? = null,
+  downloadRepository: DownloadRepository? = null,
   poetryFontSize: PoetryFontSize = PoetryFontSize.DEFAULT,
   onSelectPoetryFontSize: (PoetryFontSize) -> Unit = {},
   startDestination: String = ChamehRoute.HOME,
@@ -71,6 +79,8 @@ fun ChamehAppContent(
       navController = navController,
       versionInfo = versionInfo,
       libraryRepository = libraryRepository,
+      ganjoorRepository = ganjoorRepository,
+      downloadRepository = downloadRepository,
       poetryFontSize = poetryFontSize,
       onSelectPoetryFontSize = onSelectPoetryFontSize,
       startDestination = startDestination,

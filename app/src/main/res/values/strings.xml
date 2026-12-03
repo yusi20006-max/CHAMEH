@@ -89,6 +89,7 @@
     <string name="poets_empty_body">کتابخانهٔ محلی شما در حال حاضر خالی است. پس از افزودن آثار و دیتاست شاعران در مراحل بعد، فهرست شاعران در اینجا نمایش داده می‌شود.</string>
     <string name="poets_error_title">خطا در بارگذاری فهرست شاعران</string>
     <string name="poets_error_body">خواندن اطلاعات شاعران از پایگاه دادهٔ محلی با مشکل روبه‌رو شد.</string>
+    <string name="metric_poets_count">%1$s شاعر</string>
     <string name="metric_collections_count">%1$s مجموعه</string>
     <string name="metric_poems_count">%1$s شعر</string>
     <string name="metric_separator">" • "</string>
@@ -128,4 +129,88 @@
     <string name="reader_font_size_medium">متوسط</string>
     <string name="reader_font_size_large">بزرگ</string>
     <string name="reader_font_size_extra_large">خیلی بزرگ</string>
+
+    <!-- Home Actions for Stage 4 -->
+    <string name="action_open_catalog">دریافت از گنجور</string>
+    <string name="action_open_downloads">مدیریت دانلودها</string>
+    <string name="home_downloads_active_summary">%1$s مورد در حال دریافت</string>
+
+    <!-- Ganjoor Catalog Screen -->
+    <string name="catalog_title">کاتالوگ گنجور</string>
+    <string name="catalog_subtitle">%1$s شاعر در گنجور</string>
+    <string name="catalog_search_placeholder">جست‌وجوی نام شاعر…</string>
+    <string name="cd_clear_search">پاک‌کردن جست‌وجو</string>
+    <string name="action_clear_search">پاک‌کردن جست‌وجو</string>
+    <string name="catalog_empty_title">شاعری در کاتالوگ پیدا نشد</string>
+    <string name="catalog_empty_body">هیچ شاعری از فهرست گنجور دریافت نشد.</string>
+    <string name="catalog_search_empty_title">نتیجه‌ای پیدا نشد</string>
+    <string name="catalog_search_empty_body">شاعری با عبارت جست‌وجوشده در کاتالوگ گنجور یافت نشد.</string>
+    <string name="catalog_offline_title">اتصال اینترنت برقرار نیست</string>
+    <string name="catalog_offline_body">برای دریافت فهرست شاعران و مجموعه‌ها از گنجور به اینترنت نیاز دارید. آثار قبلاً دریافت‌شده همچنان بدون اینترنت در دسترس هستند.</string>
+    <string name="catalog_error_title">خطا در دریافت کاتالوگ گنجور</string>
+    <string name="catalog_status_complete">دریافت کامل</string>
+    <string name="catalog_status_partial">دریافت جزئی</string>
+    <string name="catalog_status_downloaded">در کتابخانه</string>
+    <string name="catalog_status_downloading">در حال دریافت</string>
+    <string name="catalog_attribution">منبع محتوا: گنجور (ganjoor.net)</string>
+
+    <!-- Download Poet Detail Screen -->
+    <string name="download_poet_title">دریافت آثار شاعر</string>
+    <string name="download_poet_collections_header">مجموعه‌ها و دیوان‌ها</string>
+    <string name="download_poet_scope_note">تنها مجموعه‌های انتخاب‌شده به‌همراه بخش‌های زیرمجموعهٔ آن‌ها برای مطالعهٔ آفلاین دریافت می‌شوند.</string>
+    <string name="download_poet_downloaded_progress">%1$s از %2$s مجموعه در کتابخانه موجود است</string>
+    <string name="download_poet_select_all">انتخاب همه</string>
+    <string name="download_poet_deselect_all">لغو انتخاب همه</string>
+    <string name="download_poet_start_selected">دریافت موارد انتخاب‌شده (%1$s)</string>
+    <string name="download_poet_start_all">دریافت همهٔ مجموعه‌ها</string>
+    <string name="download_poet_open_local">مشاهده در کتابخانه</string>
+    <string name="download_poet_collection_downloaded">موجود</string>
+    <string name="download_poet_empty_collections_title">مجموعه‌ای در گنجور ثبت نشده است</string>
+    <string name="download_poet_empty_collections_body">برای این شاعر مجموعه‌ای در فهرست فعلی گنجور یافت نشد.</string>
+    <string name="download_poet_duplicate_notice">دریافت این شاعر هم‌اکنون در صف یا حال انجام است.</string>
+    <string name="download_poet_enqueued_notice">دریافت آثار در صف قرار گرفت.</string>
+    <string name="download_poet_select_at_least_one">حداقل یک مجموعه را انتخاب کنید.</string>
+    <string name="download_poet_direct_poems_hint">شامل دست‌کم %1$s شعر ثبت‌شده</string>
+
+    <!-- Download Statuses & Downloads Management Screen -->
+    <string name="downloads_title">مدیریت دانلودها</string>
+    <string name="downloads_section_active">دریافت‌های فعال و اخیر</string>
+    <string name="downloads_section_offline">محتوای آفلاین کتابخانه</string>
+    <string name="downloads_empty_title">محتوای دریافت‌شده‌ای وجود ندارد</string>
+    <string name="downloads_empty_body">هنوز اثری از گنجور برای مطالعهٔ آفلاین دریافت نشده است. می‌توانید شاعران موردنظر خود را از کاتالوگ گنجور دریافت کنید.</string>
+    <string name="downloads_error_title">خطا در بارگذاری وضعیت دریافت‌ها</string>
+    <string name="downloads_error_body">خواندن فهرست دریافت‌ها و محتوای محلی با مشکل روبه‌رو شد.</string>
+
+    <string name="download_status_queued">در صف</string>
+    <string name="download_status_downloading">در حال دریافت</string>
+    <string name="download_status_verifying">در حال راستی‌آزمایی</string>
+    <string name="download_status_importing">در حال ذخیره در کتابخانه</string>
+    <string name="download_status_completed">تکمیل‌شده</string>
+    <string name="download_status_failed">ناموفق</string>
+    <string name="download_status_cancelled">لغوشده</string>
+    <string name="download_status_retrying">تلاش مجدد</string>
+
+    <string name="download_action_cancel">لغو</string>
+    <string name="download_action_retry">تلاش دوباره</string>
+    <string name="download_action_open_poet">مطالعه</string>
+    <string name="download_action_delete_poet">حذف کامل شاعر</string>
+    <string name="download_action_delete_collection">حذف مجموعه</string>
+    <string name="download_offline_badge">آفلاین</string>
+    <string name="download_progress_poems">%1$s از %2$s شعر</string>
+    <string name="download_progress_collections">%1$s از %2$s مجموعه</string>
+    <string name="download_progress_verses">%1$s بیت پردازش‌شده</string>
+    <string name="metric_verses_count">%1$s بیت</string>
+    <string name="download_date_label">دریافت: %1$s</string>
+    <string name="download_size_kb">%1$s کیلوبایت</string>
+    <string name="download_size_mb">%1$s مگابایت</string>
+
+    <!-- Delete Confirmation Dialogs -->
+    <string name="delete_poet_confirm_title">حذف آثار شاعر</string>
+    <string name="delete_poet_confirm_body">آیا از حذف کامل «%1$s» و تمام مجموعه‌ها و اشعار آن از حافظهٔ آفلاین مطمئن هستید؟</string>
+    <string name="delete_collection_confirm_title">حذف مجموعه</string>
+    <string name="delete_collection_confirm_body">آیا از حذف مجموعهٔ «%1$s» و تمام اشعار آن از حافظهٔ آفلاین مطمئن هستید؟</string>
+    <string name="action_confirm_delete">حذف</string>
+    <string name="action_cancel_dialog">انصراف</string>
+    <string name="downloads_delete_success">محتوای انتخاب‌شده با موفقیت حذف شد.</string>
+    <string name="downloads_delete_error">حذف محتوا با خطا روبه‌رو شد.</string>
 </resources>

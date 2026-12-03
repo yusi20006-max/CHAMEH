@@ -8,7 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Planned
-- Stage 4: Selective offline content download and real Ganjoor dataset importer built on `LibraryRepository.importPoetBundle`.
+- Stage 5: Full-text offline Persian search (FTS + tested `2 -> 3` migration), poem bookmarks, and extended reading preferences.
+
+## [0.4.0] - Ganjoor Content Import & Offline Downloads
+
+### Added
+- **Ganjoor Remote Data Layer (`data/remote`, `domain/model/GanjoorCatalogModels.kt`)**: HTTPS-only Retrofit + OkHttp + Moshi client for `https://api.ganjoor.net/` (`api/ganjoor/poets`, `poet/{id}`, `cat/{id}`, `poem/{id}`) with connectivity checks, timeouts, typed `RemoteError` mapping, verse-couplet vs free-form mapping, relative image resolution, and source attribution metadata.
+- **Ganjoor Catalog & Poet Download Detail UI (`features/catalog`)**: Searchable, paginated catalog (`GanjoorCatalogScreen` using `PersianTextNormalizer.normalizePoetName`) showing live local download badges (`not downloaded`, `downloading`, `partial`, `complete`), and `DownloadPoetDetailScreen` supporting selective/bulk collection download with active progress, cancel, retry, and reader jump actions.
+- **Persistent Download Manager & Room v2 Migration (`data/local`, `data/download`)**: Upgraded `ChamehDatabase` to schema version `2` with `DownloadTaskEntity`, `DownloadTaskDao`, exported `2.json` schema, and verified `MIGRATION_1_2` (no destructive fallback). Added `WorkManagerDownloadScheduler`, `GanjoorDownloadWorker` (connected-network constraint, exponential backoff, max retry threshold), duplicate active job prevention, and startup recovery (`recoverInterruptedTasks`) in `ChamehApplication`.
+- **Staged Validation & Atomic Import Pipeline (`GanjoorImportPipeline`)**: Cycle-safe BFS sub-category traversal, streaming UTF-8 NDJSON staging under `cacheDir/ganjoor_staging`, re-read structural/count/uniqueness verification before database writes, atomic transactional commit via `LibraryRepository.importPoetBundle`, idempotent `(sourceType, sourceId)` upserts, and guaranteed temp file cleanup in `finally`.
+- **Downloads Manager UI & Navigation (`features/downloads`, `navigation/AppNavigation.kt`, `HomeScreen.kt`)**: Active task queue with real progress metrics (`realProgressFraction` / real `payloadBytes`) or indeterminate state before poem totals resolve, cancel/retry controls, offline downloaded poets/collections list, confirmation dialogs, and source-isolated deletions (`sourceType = "ganjoor"` only).
+- **Documentation & Verification**: Added `docs/GANJOOR_SOURCE.md`, `docs/DOWNLOAD_ARCHITECTURE.md`, and `docs/IMPORT_PIPELINE.md`, updated `docs/DATA_ARCHITECTURE.md`, `docs/UI_ARCHITECTURE.md`, and `ROADMAP.md`, and verified 86/86 unit, Room migration, pipeline, MockWebServer, WorkManager, and Robolectric Compose E2E tests alongside debug APK compilation and Android Lint (0 errors).
 
 ## [0.3.0] - Poetry Library & Reader
 

@@ -15,6 +15,12 @@ data class CollectionWithPoemCount(
   @ColumnInfo(name = "poem_count") val poemCount: Int,
 )
 
+data class CollectionWithContentCounts(
+  @Embedded val collection: CollectionEntity,
+  @ColumnInfo(name = "poem_count") val poemCount: Int,
+  @ColumnInfo(name = "verse_count") val verseCount: Int,
+)
+
 @Dao
 interface CollectionDao {
 
@@ -31,6 +37,18 @@ interface CollectionDao {
     """,
   )
   fun observeByPoetIdWithPoemCount(poetId: Long): Flow<List<CollectionWithPoemCount>>
+
+  @Query(
+    """
+    SELECT c.*,
+      (SELECT COUNT(*) FROM poems pm WHERE pm.collection_id = c.id) AS poem_count,
+      (SELECT COUNT(*) FROM verses v INNER JOIN poems pm ON v.poem_id = pm.id WHERE pm.collection_id = c.id) AS verse_count
+    FROM collections c
+    WHERE c.source_type = :sourceType
+    ORDER BY c.poet_id ASC, c.sort_order ASC, c.id ASC
+    """,
+  )
+  fun observeBySourceTypeWithCounts(sourceType: String): Flow<List<CollectionWithContentCounts>>
 
   @Query("SELECT * FROM collections WHERE id = :collectionId LIMIT 1")
   fun observeById(collectionId: Long): Flow<CollectionEntity?>
@@ -58,6 +76,9 @@ interface CollectionDao {
 
   @Query("SELECT COUNT(*) FROM collections WHERE poet_id = :poetId")
   fun observeCountByPoetId(poetId: Long): Flow<Int>
+
+  @Query("SELECT COUNT(*) FROM collections WHERE poet_id = :poetId")
+  suspend fun countByPoetId(poetId: Long): Int
 
   @Insert(onConflict = OnConflictStrategy.ABORT)
   suspend fun insert(collection: CollectionEntity): Long

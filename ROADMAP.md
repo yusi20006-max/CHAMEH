@@ -59,15 +59,23 @@
 
 ---
 
-### مرحله ۴ — دریافت انتخابی محتوا و ورود دیتاست گنجور (`v0.4.0`) — **مرحلهٔ بعدی ⏭️**
-- پیاده‌سازی Importer واقعی بر پایهٔ `LibraryRepository.importPoetBundle` برای دریافت و ورود انتخابی آثار شاعران (از جمله دیتاست گنجور) با گزارش پیشرفت و Rollback
-- صفحه/بخش مدیریت محتوای دریافت‌شده (`Downloads`) شامل مشاهدهٔ وضعیت، دریافت، به‌روزرسانی مجدد بدون تکراری‌شدن و حذف آثار
-- مدیریت ایمن خطاهای شبکه و تست‌های یکپارچه‌سازی
+### مرحله ۴ — دریافت انتخابی محتوا و ورود دیتاست گنجور (`v0.4.0`) — **تکمیل‌شده ✅**
+- اتصال واقعی HTTPS به API عمومی گنجور (`https://api.ganjoor.net/`) با Retrofit + OkHttp + Moshi (`GanjoorApi`، `GanjoorRemoteDataSource`، `GanjoorMappers`، `GanjoorRepositoryImpl`) و انتساب صریح منبع در UI
+- صفحات کاتالوگ گنجور (`GanjoorCatalogScreen`) با جست‌وجوی نرمال‌شدهٔ فارسی، صفحه‌بندی و وضعیت دانلود، و صفحهٔ جزئیات دریافت شاعر (`DownloadPoetDetailScreen`) با انتخاب دسته‌ای یا تکی مجموعه‌ها
+- مدیریت پایدار دانلودها (`ChamehDatabase` نسخهٔ ۲ با `DownloadTaskEntity`، `DownloadTaskDao` و Migration رسمی `MIGRATION_1_2` تست‌شده با `MigrationTestHelper`)، صف پس‌زمینه با `WorkManager` (`GanjoorDownloadWorker`)، محدودیت شبکه و بازیابی خودکار در شروع برنامه (`recoverInterruptedTasks`)
+- خط لولهٔ مرحله‌ای و اتمیک (`GanjoorImportPipeline`): پیمایش بدون چرخهٔ زیربخش‌ها، ذخیرهٔ جریانی در فایل موقت `ganjoor_staging`، راستی‌آزمایی ساختار و شمارش، Import تراکنشی با `LibraryRepository.importPoetBundle` و پاک‌سازی قطعی فایل موقت در `finally`
+- صفحهٔ مدیریت دانلودها (`DownloadsScreen`) برای پیگیری پیشرفت واقعی، لغو، تلاش مجدد و حذف ایمن و ایزوله‌شدهٔ هر مجموعه یا شاعر گنجوری بدون تأثیر بر آثار دستی/محلی
+- مستندات جدید و به‌روزشده: `docs/GANJOOR_SOURCE.md`، `docs/DOWNLOAD_ARCHITECTURE.md`، `docs/IMPORT_PIPELINE.md`، `docs/DATA_ARCHITECTURE.md`، `docs/UI_ARCHITECTURE.md`
+- **وضعیت واقعی Validation:**
+  - Debug Build (`compile_applet`): **PASS**
+  - Unit + Room Migration (`1 -> 2`) + WorkManager + Pipeline + MockWebServer + Robolectric Compose E2E Tests (`gradle :app:testDebugUnitTest`): **PASS (۸۶/۸۶ تست موفق — ۲۳ تست جدید Stage 4 + ۶۳ تست حفظ‌شدهٔ Stage 1 تا ۳)**
+  - Android Lint (`gradle :app:lintDebug`): **PASS (۰ خطا)**
+  - Instrumented Tests (`connectedDebugAndroidTest`): **NOT RUN** (نبود Emulator/ADB در محیط ابری)
 
 ---
 
-### مرحله ۵ — جست‌وجوی واقعی فارسی، نشانه‌گذاری و تنظیمات مطالعه (`v0.5.0`)
-- افزودن جست‌وجوی تمام‌متن آفلاین (FTS4/FTS5 + Migration تست‌شدهٔ `1 -> 2`) بر پایهٔ `PersianTextNormalizer`
+### مرحله ۵ — جست‌وجوی واقعی فارسی، نشانه‌گذاری و تنظیمات مطالعه (`v0.5.0`) — **مرحلهٔ بعدی ⏭️**
+- افزودن جست‌وجوی تمام‌متن آفلاین (FTS4/FTS5 + Migration تست‌شدهٔ `2 -> 3`) بر پایهٔ `PersianTextNormalizer`
 - امکان نشانه‌گذاری اشعار (`Bookmarks`) و دسترسی سریع از کتابخانه
 - تنظیمات مطالعه (اندازهٔ قلم شعر، نمایش شماره‌بیت، فاصلهٔ خطوط) با ذخیره در `DataStore Preferences`
 

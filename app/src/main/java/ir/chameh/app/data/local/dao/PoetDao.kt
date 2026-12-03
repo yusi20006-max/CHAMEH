@@ -22,6 +22,9 @@ interface PoetDao {
   @Query("SELECT * FROM poets ORDER BY sort_order ASC, id ASC")
   fun observeAll(): Flow<List<PoetEntity>>
 
+  @Query("SELECT * FROM poets WHERE source_type = :sourceType ORDER BY sort_order ASC, id ASC")
+  fun observeBySourceType(sourceType: String): Flow<List<PoetEntity>>
+
   @Query("SELECT * FROM poets ORDER BY sort_order ASC, id ASC LIMIT :limit OFFSET :offset")
   fun observePage(limit: Int, offset: Int): Flow<List<PoetEntity>>
 

@@ -23,10 +23,15 @@ class MainActivity : ComponentActivity() {
       chamehApp?.libraryRepository
         ?: DatabaseModule.provideLibraryRepository(applicationContext)
 
+    val ganjoorRepository = chamehApp?.ganjoorRepository
+    val downloadRepository = chamehApp?.downloadRepository
+
     setContent {
       ChamehApp(
         settingsRepository = settingsRepository,
         libraryRepository = libraryRepository,
+        ganjoorRepository = ganjoorRepository,
+        downloadRepository = downloadRepository,
       )
     }
   }

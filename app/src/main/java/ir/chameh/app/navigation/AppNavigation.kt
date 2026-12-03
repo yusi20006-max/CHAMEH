@@ -20,21 +20,35 @@ import ir.chameh.app.core.settings.AppVersionInfo
 import ir.chameh.app.core.settings.PoetryFontSize
 import ir.chameh.app.core.ui.theme.ThemeMode
 import ir.chameh.app.domain.model.LibraryStats
+import ir.chameh.app.domain.repository.DownloadRepository
+import ir.chameh.app.domain.repository.GanjoorRepository
 import ir.chameh.app.domain.repository.LibraryRepository
 import ir.chameh.app.features.about.AboutScreen
+import ir.chameh.app.features.catalog.DownloadPoetDetailRoute
+import ir.chameh.app.features.catalog.DownloadPoetDetailScreen
+import ir.chameh.app.features.catalog.DownloadPoetDetailUiState
+import ir.chameh.app.features.catalog.DownloadPoetDetailViewModel
+import ir.chameh.app.features.catalog.GanjoorCatalogRoute
+import ir.chameh.app.features.catalog.GanjoorCatalogScreen
+import ir.chameh.app.features.catalog.GanjoorCatalogUiState
+import ir.chameh.app.features.catalog.GanjoorCatalogViewModel
 import ir.chameh.app.features.collectionpoems.CollectionPoemsRoute
 import ir.chameh.app.features.collectionpoems.CollectionPoemsScreen
 import ir.chameh.app.features.collectionpoems.CollectionPoemsUiState
 import ir.chameh.app.features.collectionpoems.CollectionPoemsViewModel
+import ir.chameh.app.features.downloads.DownloadsRoute
+import ir.chameh.app.features.downloads.DownloadsScreen
+import ir.chameh.app.features.downloads.DownloadsUiState
+import ir.chameh.app.features.downloads.DownloadsViewModel
 import ir.chameh.app.features.home.HomeScreen
-import ir.chameh.app.features.poetdetail.PoetDetailRoute
-import ir.chameh.app.features.poetdetail.PoetDetailScreen
-import ir.chameh.app.features.poetdetail.PoetDetailUiState
-import ir.chameh.app.features.poetdetail.PoetDetailViewModel
 import ir.chameh.app.features.poemreader.PoemReaderRoute
 import ir.chameh.app.features.poemreader.PoemReaderScreen
 import ir.chameh.app.features.poemreader.PoemReaderUiState
 import ir.chameh.app.features.poemreader.PoemReaderViewModel
+import ir.chameh.app.features.poetdetail.PoetDetailRoute
+import ir.chameh.app.features.poetdetail.PoetDetailScreen
+import ir.chameh.app.features.poetdetail.PoetDetailUiState
+import ir.chameh.app.features.poetdetail.PoetDetailViewModel
 import ir.chameh.app.features.poets.PoetsRoute
 import ir.chameh.app.features.poets.PoetsScreen
 import ir.chameh.app.features.poets.PoetsUiState
@@ -53,6 +67,10 @@ object ChamehRoute {
   const val COLLECTION_POEMS = "collection/{$COLLECTION_ID_ARG}"
   const val POEM_ID_ARG = "poemId"
   const val POEM_READER = "poem/{$POEM_ID_ARG}"
+  const val GANJOOR_CATALOG = "ganjoor_catalog"
+  const val GANJOOR_POET_ID_ARG = "ganjoorPoetId"
+  const val DOWNLOAD_POET_DETAIL = "ganjoor_poet/{$GANJOOR_POET_ID_ARG}"
+  const val DOWNLOADS = "downloads"
   const val SETTINGS = "settings"
   const val ABOUT = "about"
 
@@ -61,6 +79,8 @@ object ChamehRoute {
   fun collectionPoems(collectionId: Long): String = "collection/$collectionId"
 
   fun poemReader(poemId: Long): String = "poem/$poemId"
+
+  fun downloadPoetDetail(ganjoorPoetId: Int): String = "ganjoor_poet/$ganjoorPoetId"
 }
 
 private const val TRANSITION_DURATION_MS = 160
@@ -68,8 +88,8 @@ private const val TRANSITION_DURATION_MS = 160
 /**
  * Root navigation graph for Chameh.
  *
- * Uses stable Long database IDs for library destinations and single-top navigation
- * where appropriate to keep the Android back stack predictable.
+ * Uses stable database and remote IDs with single-top navigation so the offline library
+ * reader and Ganjoor download flows share one cohesive, predictable back stack.
  */
 @Composable
 fun AppNavigation(
@@ -79,6 +99,8 @@ fun AppNavigation(
   navController: NavHostController = rememberNavController(),
   versionInfo: AppVersionInfo = AppVersionInfo.current(),
   libraryRepository: LibraryRepository? = null,
+  ganjoorRepository: GanjoorRepository? = null,
+  downloadRepository: DownloadRepository? = null,
   poetryFontSize: PoetryFontSize = PoetryFontSize.DEFAULT,
   onSelectPoetryFontSize: (PoetryFontSize) -> Unit = {},
   startDestination: String = ChamehRoute.HOME,
@@ -104,10 +126,29 @@ fun AppNavigation(
           LibraryStats()
         }
 
+      val tasks by
+        (downloadRepository?.observeAllTasks() ?: kotlinx.coroutines.flow.flowOf(emptyList()))
+          .collectAsStateWithLifecycle(initialValue = emptyList())
+      val downloadedPoets by
+        (downloadRepository?.observeDownloadedPoets() ?: kotlinx.coroutines.flow.flowOf(emptyList()))
+          .collectAsStateWithLifecycle(initialValue = emptyList())
+
       HomeScreen(
         libraryStats = stats,
+        activeDownloadCount = tasks.count { it.status.isActive },
+        downloadedPoetCount = downloadedPoets.size,
         onOpenPoets = {
           navController.navigate(ChamehRoute.POETS) {
+            launchSingleTop = true
+          }
+        },
+        onOpenCatalog = {
+          navController.navigate(ChamehRoute.GANJOOR_CATALOG) {
+            launchSingleTop = true
+          }
+        },
+        onOpenDownloads = {
+          navController.navigate(ChamehRoute.DOWNLOADS) {
             launchSingleTop = true
           }
         },
@@ -239,6 +280,147 @@ fun AppNavigation(
           fontSize = poetryFontSize,
           onSelectFontSize = onSelectPoetryFontSize,
           onRetry = {},
+          onNavigateBack = { navController.popBackStack() },
+        )
+      }
+    }
+
+    composable(route = ChamehRoute.GANJOOR_CATALOG) {
+      if (ganjoorRepository != null) {
+        val catalogViewModel: GanjoorCatalogViewModel =
+          viewModel(
+            factory =
+              GanjoorCatalogViewModel.Factory(
+                ganjoorRepository = ganjoorRepository,
+                libraryRepository = libraryRepository,
+                downloadRepository = downloadRepository,
+              ),
+          )
+        GanjoorCatalogRoute(
+          viewModel = catalogViewModel,
+          onPoetClick = { ganjoorPoetId ->
+            navController.navigate(ChamehRoute.downloadPoetDetail(ganjoorPoetId)) {
+              launchSingleTop = true
+            }
+          },
+          onOpenDownloads = {
+            navController.navigate(ChamehRoute.DOWNLOADS) {
+              launchSingleTop = true
+            }
+          },
+          onNavigateBack = { navController.popBackStack() },
+        )
+      } else {
+        GanjoorCatalogScreen(
+          uiState = GanjoorCatalogUiState.Offline,
+          onQueryChange = {},
+          onClearSearch = {},
+          onPoetClick = {},
+          onLoadMore = {},
+          onRetry = {},
+          onOpenDownloads = {
+            navController.navigate(ChamehRoute.DOWNLOADS) {
+              launchSingleTop = true
+            }
+          },
+          onNavigateBack = { navController.popBackStack() },
+        )
+      }
+    }
+
+    composable(
+      route = ChamehRoute.DOWNLOAD_POET_DETAIL,
+      arguments = listOf(navArgument(ChamehRoute.GANJOOR_POET_ID_ARG) { type = NavType.IntType }),
+    ) { backStackEntry ->
+      val ganjoorPoetId = backStackEntry.arguments?.getInt(ChamehRoute.GANJOOR_POET_ID_ARG) ?: -1
+      if (ganjoorRepository != null) {
+        val detailViewModel: DownloadPoetDetailViewModel =
+          viewModel(
+            key = "download_poet_$ganjoorPoetId",
+            factory =
+              DownloadPoetDetailViewModel.Factory(
+                ganjoorPoetId = ganjoorPoetId,
+                ganjoorRepository = ganjoorRepository,
+                libraryRepository = libraryRepository,
+                downloadRepository = downloadRepository,
+              ),
+          )
+        DownloadPoetDetailRoute(
+          viewModel = detailViewModel,
+          onOpenLocalPoet = { localPoetId ->
+            navController.navigate(ChamehRoute.poetDetail(localPoetId)) {
+              launchSingleTop = true
+            }
+          },
+          onOpenDownloads = {
+            navController.navigate(ChamehRoute.DOWNLOADS) {
+              launchSingleTop = true
+            }
+          },
+          onNavigateBack = { navController.popBackStack() },
+        )
+      } else {
+        DownloadPoetDetailScreen(
+          uiState = DownloadPoetDetailUiState.Offline,
+          onToggleCollection = {},
+          onSelectAll = {},
+          onClearSelection = {},
+          onDownloadSelected = {},
+          onDownloadAll = {},
+          onCancelTask = {},
+          onRetryTask = {},
+          onOpenLocalPoet = {},
+          onOpenDownloads = {
+            navController.navigate(ChamehRoute.DOWNLOADS) {
+              launchSingleTop = true
+            }
+          },
+          onRetryLoad = {},
+          onNavigateBack = { navController.popBackStack() },
+        )
+      }
+    }
+
+    composable(route = ChamehRoute.DOWNLOADS) {
+      if (downloadRepository != null) {
+        val downloadsViewModel: DownloadsViewModel =
+          viewModel(
+            factory = DownloadsViewModel.Factory(downloadRepository = downloadRepository),
+          )
+        DownloadsRoute(
+          viewModel = downloadsViewModel,
+          onOpenCatalog = {
+            navController.navigate(ChamehRoute.GANJOOR_CATALOG) {
+              launchSingleTop = true
+            }
+          },
+          onOpenPoet = { localPoetId ->
+            navController.navigate(ChamehRoute.poetDetail(localPoetId)) {
+              launchSingleTop = true
+            }
+          },
+          onOpenCollection = { collectionId ->
+            navController.navigate(ChamehRoute.collectionPoems(collectionId)) {
+              launchSingleTop = true
+            }
+          },
+          onNavigateBack = { navController.popBackStack() },
+        )
+      } else {
+        DownloadsScreen(
+          uiState = DownloadsUiState.Empty,
+          onCancelTask = {},
+          onRetryTask = {},
+          onDeletePoet = {},
+          onDeleteCollection = {},
+          onOpenCatalog = {
+            navController.navigate(ChamehRoute.GANJOOR_CATALOG) {
+              launchSingleTop = true
+            }
+          },
+          onOpenPoet = {},
+          onOpenCollection = {},
+          onRetryObserve = {},
           onNavigateBack = { navController.popBackStack() },
         )
       }

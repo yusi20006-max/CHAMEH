@@ -1,18 +1,19 @@
-# Chameh UI Architecture (`v0.3.0`)
+# Chameh UI Architecture (`v0.4.0`)
 
-این سند معماری رابط کاربری، جریان داده، ساختار ViewModelها، مسیریابی و طراحی شعرخوان فارسی در مرحلهٔ سوم توسعهٔ **چامه (Chameh)** را مستند می‌کند.
+این سند معماری رابط کاربری، جریان داده، ساختار ViewModelها، مسیریابی، طراحی شعرخوان فارسی و جریان دریافت محتوای گنجور را در مرحلهٔ چهارم توسعهٔ **چامه (Chameh)** مستند می‌کند.
 
 ---
 
 ## ۱. ساختار ماژولار صفحات (`features/`)
 
-هر بخش مرور و مطالعهٔ کتابخانه به شکل مستقل با سه فایل `UiState`، `ViewModel` و `Screen/Route` پیاده‌سازی شده است:
+هر بخش مرور، دریافت و مطالعهٔ کتابخانه به شکل مستقل با سه فایل `UiState`، `ViewModel` و `Screen/Route` پیاده‌سازی شده است:
 
 ```text
 ir.chameh.app/
 ├── components/
 │   ├── AppTopBar.kt            # نوار بالای مینیمال، تخت و RTL
 │   ├── BidiText.kt             # ایزوله‌سازی رشته‌های فنی LTR
+│   ├── DownloadFormatters.kt   # برچسب وضعیت دانلود، قالب‌بندی تاریخ و حجم واقعی بایتی
 │   ├── LibraryStateViews.kt    # نماهای یکپارچه Loading / Empty / Error / PaginationFooter
 │   ├── PersianFormatters.kt    # ارقام فارسی، قالب سال تولد/وفات، اعتبارسنجی URL تصویر
 │   └── ThemeSelector.kt        # انتخاب‌گر چهار تم ثابت
@@ -22,25 +23,20 @@ ir.chameh.app/
 │   ├── SettingsRepository.kt   # ذخیره‌سازی دائمی با DataStore Preferences
 │   └── ChamehViewModel.kt      # نگهداری State تنظیمات در سطح اپلیکیشن
 ├── navigation/
-│   └── AppNavigation.kt        # گراف ناوبری با آرگومان‌های ID پایدار (Long)
+│   └── AppNavigation.kt        # گراف ناوبری با آرگومان‌های ID پایدار (Long / Int)
 └── features/
-    ├── home/                   # صفحهٔ خانه متصل به LibraryStats (با حفظ Empty State واقعی)
-    ├── poets/                  # فهرست صفحه‌بندی‌شدهٔ شاعران
-    │   ├── PoetsUiState.kt
-    │   ├── PoetsViewModel.kt
-    │   └── PoetsScreen.kt
-    ├── poetdetail/             # صفحهٔ اختصاصی شاعر و مجموعه‌ها
-    │   ├── PoetDetailUiState.kt
-    │   ├── PoetDetailViewModel.kt
-    │   └── PoetDetailScreen.kt
+    ├── home/                   # صفحهٔ خانه متصل به LibraryStats و خلاصهٔ دانلودها
+    ├── catalog/                # کاتالوگ گنجور و دریافت انتخابی آثار
+    │   ├── GanjoorCatalogUiState.kt / ViewModel.kt / Screen.kt
+    │   └── DownloadPoetDetailUiState.kt / ViewModel.kt / Screen.kt
+    ├── downloads/              # مدیریت صف دریافت، لغو، تلاش مجدد و حذف آفلاین
+    │   ├── DownloadsUiState.kt
+    │   ├── DownloadsViewModel.kt
+    │   └── DownloadsScreen.kt
+    ├── poets/                  # فهرست صفحه‌بندی‌شدهٔ شاعران آفلاین
+    ├── poetdetail/             # صفحهٔ اختصاصی شاعر آفلاین و مجموعه‌ها
     ├── collectionpoems/        # فهرست صفحه‌بندی‌شدهٔ اشعار هر مجموعه
-    │   ├── CollectionPoemsUiState.kt
-    │   ├── CollectionPoemsViewModel.kt
-    │   └── CollectionPoemsScreen.kt
     ├── poemreader/             # صفحهٔ اختصاصی مطالعهٔ شعر فارسی
-    │   ├── PoemReaderUiState.kt
-    │   ├── PoemReaderViewModel.kt
-    │   └── PoemReaderScreen.kt
     ├── settings/               # تنظیمات چهار تم و اطلاعات نسخه
     └── about/                  # دربارهٔ چامه
 ```
@@ -49,45 +45,44 @@ ir.chameh.app/
 
 ## ۲. جریان داده (Unidirectional Data Flow)
 
-- تمام صفحات کتابخانه صرفاً از طریق `LibraryRepository` به **Room Database** متصل هستند؛ هیچ Composableای مستقیماً به DAO یا Database دسترسی ندارد.
-- هر صفحه `StateFlow<*UiState>` را از ViewModel خود با `collectAsStateWithLifecycle()` مصرف می‌کند.
-- **پرهیز از N+1**:
-  - `PoetsViewModel` از `observePoetSummariesPage(limit, offset)` (کوئری واحد SQL با شمارش زیرکوئری‌های ایندکس‌شدهٔ مجموعه‌ها و اشعار برای همان صفحه) استفاده می‌کند.
-  - `PoetDetailViewModel` از `observeCollectionSummariesByPoet(poetId)` (کوئری واحد شامل تعداد اشعار هر مجموعه) استفاده می‌کند.
-- **صفحه‌بندی و پیشگیری از بارگذاری تکراری**:
-  - `PoetsViewModel` (`pageSize = 20`) و `CollectionPoemsViewModel` (`pageSize = 30`) صفحات را به‌صورت تدریجی بارگذاری می‌کنند، پیش از ارسال درخواست جدید وضعیت `isLoadingMore`، `hasMore` و فعال بودن `loadJob` را بررسی می‌کنند و هنگام بازگشت از صفحات فرزند به لطف نگهداری ViewModel در `NavBackStackEntry` درخواست تکراری ارسال نمی‌کنند.
+- صفحات کتابخانهٔ آفلاین از طریق `LibraryRepository`، صفحات کاتالوگ آنلاین از طریق `GanjoorRepository` و مدیریت دریافت‌ها از طریق `DownloadRepository` تغذیه می‌شوند؛ هیچ Composableای مستقیماً به DAO، Retrofit یا Database دسترسی ندارد.
+- هر صفحه `StateFlow<*UiState>` را از ViewModel خود با `collectAsStateWithLifecycle()` مصرف می‌کند و رویدادهای یک‌باره (مانند نتیجهٔ حذف یا ثبت سفارش دانلود) از طریق `StateFlow<*FeedbackEvent?>` و `SnackbarHost` مدیریت می‌شوند.
+- **پرهیز از N+1:**
+  - `PoetsViewModel` از `observePoetSummariesPage(limit, offset)` و `PoetDetailViewModel` از `observeCollectionSummariesByPoet(poetId)` استفاده می‌کنند.
+  - `DownloadsViewModel` با ترکیب جریان‌های `observeAllTasks()` و `observeDownloadedPoets()` وضعیت کارهای فعال و شاعران آفلاین را به‌صورت واکنش‌گرا به‌روز نگه می‌دارد.
+- **جست‌وجو و صفحه‌بندی کاتالوگ گنجور (`GanjoorCatalogViewModel`):**
+  - با `PersianTextNormalizer.normalizePoetName` برش‌های صفحه‌بندی‌شده (`pageSize = 25`) را فیلتر و وضعیت هر شاعر (`NOT_DOWNLOADED`، `DOWNLOADING`، `PARTIAL`، `COMPLETE`، `DOWNLOADED`) را نمایش می‌دهد.
 
 ---
 
 ## ۳. گراف ناوبری و Back Stack
 
-مسیرها در `ChamehRoute` بدون انتقال اشیای کامل و فقط با `Long` ID پایدار تعریف شده‌اند:
+مسیرها در `ChamehRoute`:
 
 - `home` → صفحهٔ اصلی (`HomeScreen`)
-- `poets` → فهرست شاعران (`PoetsRoute`)
-- `poet/{poetId}` → صفحهٔ اختصاصی شاعر (`PoetDetailRoute`)
+- `poets` → فهرست شاعران آفلاین (`PoetsRoute`)
+- `poet/{poetId}` → صفحهٔ اختصاصی شاعر آفلاین (`PoetDetailRoute`)
 - `collection/{collectionId}` → فهرست اشعار مجموعه (`CollectionPoemsRoute`)
 - `poem/{poemId}` → صفحهٔ شعرخوان (`PoemReaderRoute`)
+- `ganjoor_catalog` → کاتالوگ آنلاین گنجور (`GanjoorCatalogRoute`)
+- `ganjoor_poet/{ganjoorPoetId}` → انتخاب آثار شاعر گنجوری و شروع دریافت (`DownloadPoetDetailRoute`)
+- `downloads` → مدیریت دانلودها و حذف آفلاین (`DownloadsRoute`)
 - `settings` → تنظیمات (`SettingsScreen`)
 - `about` → دربارهٔ چامه (`AboutScreen`)
 
-جریان پیوستهٔ مطالعه و بازگشت:
-`Home → Poets → Poet Detail → Collection Poems → Poem Reader` و بازگشت دقیق پله‌به‌پله با `popBackStack()` بدون اختلال در `Settings` و `About`.
+---
+
+## ۴. دریافت انتخابی و مدیریت آفلاین (`DownloadPoetDetailScreen` و `DownloadsScreen`)
+
+- **`DownloadPoetDetailScreen`:** نمایش مشخصات شاعر گنجوری، انتساب رسمی گنجور، چک‌باکس انتخاب یا لغو انتخاب مجموعه‌ها، نشان‌دادن وضعیت «موجود» برای مجموعه‌های قبلاً دریافت‌شده، و نمایش پیشرفت زندهٔ کار فعال با لغو یا تلاش مجدد.
+- **`DownloadsScreen`:**
+  - نمایش وظایف فعال، در انتظار، لغوشده یا ناموفق با پیشرفت واقعی (یا نوار Indeterminate پیش از مشخص شدن تعداد اشعار)، همراه با دکمه‌های لغو و تلاش مجدد.
+  - نمایش شاعران و مجموعه‌های دریافت‌شدهٔ آفلاین همراه با دسترسی مستقیم به مطالعهٔ آفلاین و حذف ایمن با دیالوگ تأیید (`AlertDialog`).
 
 ---
 
-## ۴. طراحی شعرخوان (`PoemReaderScreen`)
+## ۵. چهار تم، شعرخوان و فارسی/RTL
 
-- **اشعار کلاسیک دومصراعی**: هنگامی که `firstHemistich` و `secondHemistich` هر دو مقدار معتبر داشته باشند:
-  - در نمایشگرهای عریض (`maxWidth >= 560.dp`): نمایش دو‌ستونهٔ RTL با فاصلهٔ میانی `28.dp` بدون بریدگی متن.
-  - در گوشی‌های عمودی (`maxWidth < 560.dp`): چیدمان پلکانی راست‌به‌چپ (مصرع اول تراز به راست، مصرع دوم با تورفتگی خوانا) با فاصلهٔ `6.dp` درون بیت و `22.dp` میان ابیات برای مطالعهٔ طولانی بدون شکستن ناخواستهٔ کلمات.
-- **اشعار آزاد و نیمایی**: در صورت خالی بودن هر یک از فیلدهای مصرع، متن اصلی `Verse.text` در قالب تک‌ستونهٔ RTL نمایش داده می‌شود و هرگز به اجبار دو ستونه نمی‌شود.
-- **کنترل اندازهٔ قلم**: دکمهٔ غیرمزاحم در نوار بالا یک نوار بازشوندهٔ تخت با ۴ سطح (`کوچک`، `متوسط`، `بزرگ`، `خیلی بزرگ`) نمایش می‌دهد که بلافاصله روی شعر اعمال و در `DataStore Preferences` ذخیره می‌شود.
+- **`PoemReaderScreen`:** پشتیبانی هم‌زمان از بیت‌های کلاسیک دو‌مصراعی (چیدمان پلکانی RTL در موبایل و دو‌ستونه در تبلت `>= 560.dp`) و سطرهای نیمایی/آزاد با کنترل ۴ سطح اندازهٔ قلم ذخیره‌شده در DataStore.
+- تمام صفحات بدون رنگ Hardcoded از توکن‌های `ChamehTheme.colors` و `ChamehTheme.typography` استفاده می‌کنند و چهار تم ثابت (`Minimal White`، `Dark Lapis`، `Dark Green`، `Cheerful Soft Colors`)، جهت `LayoutDirection.Rtl` و ارقام فارسی (`toPersianDigits`) در کل برنامه رعایت شده‌اند.
 
----
-
-## ۵. چهار تم و فارسی/RTL
-
-- تمام صفحات جدید صرفاً از توکن‌های `ChamehTheme.colors` و `ChamehTheme.typography` استفاده می‌کنند و هیچ رنگ Hardcoded ندارند.
-- چهار تم ثابت (`Minimal White`، `Dark Lapis`، `Dark Green`، `Cheerful Soft Colors`) بدون تغییر هویت و با کنتراست خوانا حفظ شده‌اند.
-- جهت سراسری `LayoutDirection.Rtl`، آیکون‌های `Icons.AutoMirrored`، ارقام فارسی (`toPersianDigits`) و پنهان‌سازی فیلدهای اختیاری ناموجود (از جمله تصویر نامعتبر شاعر) در کل برنامه رعایت شده است.

@@ -99,7 +99,11 @@ fun HomeScreen(
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
   libraryStats: LibraryStats = LibraryStats(),
+  activeDownloadCount: Int = 0,
+  downloadedPoetCount: Int = 0,
   onOpenPoets: (() -> Unit)? = null,
+  onOpenCatalog: (() -> Unit)? = null,
+  onOpenDownloads: (() -> Unit)? = null,
 ) {
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
@@ -141,6 +145,7 @@ fun HomeScreen(
       ) {
         HomeHeader(
           onOpenSettings = onOpenSettings,
+          onOpenDownloads = onOpenDownloads,
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -171,18 +176,36 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        if (libraryStats.poetCount > 0 && selectedSection != HomeSection.DOWNLOADS) {
-          HomeLibraryReadyCard(
-            stats = libraryStats,
-            onOpenPoets = onOpenPoets,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        } else {
-          HomeEmptyState(
-            section = selectedSection,
-            onOpenPoets = if (selectedSection != HomeSection.DOWNLOADS) onOpenPoets else null,
-            modifier = Modifier.fillMaxWidth(),
-          )
+        when {
+          libraryStats.poetCount > 0 && selectedSection != HomeSection.DOWNLOADS -> {
+            HomeLibraryReadyCard(
+              stats = libraryStats,
+              onOpenPoets = onOpenPoets,
+              onOpenCatalog = onOpenCatalog,
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
+
+          selectedSection == HomeSection.DOWNLOADS &&
+            (activeDownloadCount > 0 || downloadedPoetCount > 0) -> {
+            HomeDownloadsSummaryCard(
+              activeDownloadCount = activeDownloadCount,
+              downloadedPoetCount = downloadedPoetCount,
+              onOpenDownloads = onOpenDownloads,
+              onOpenCatalog = onOpenCatalog,
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
+
+          else -> {
+            HomeEmptyState(
+              section = selectedSection,
+              onOpenPoets = if (selectedSection != HomeSection.DOWNLOADS) onOpenPoets else null,
+              onOpenCatalog = onOpenCatalog,
+              onOpenDownloads = if (selectedSection == HomeSection.DOWNLOADS) onOpenDownloads else null,
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
         }
 
         Spacer(modifier = Modifier.weight(1f, fill = true))
@@ -203,6 +226,7 @@ fun HomeScreen(
 @Composable
 private fun HomeHeader(
   onOpenSettings: () -> Unit,
+  onOpenDownloads: (() -> Unit)? = null,
 ) {
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
@@ -226,18 +250,36 @@ private fun HomeHeader(
       )
     }
 
-    IconButton(
-      onClick = onOpenSettings,
-      modifier =
-        Modifier
-          .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-          .testTag("home_settings_button"),
-    ) {
-      Icon(
-        imageVector = Icons.Outlined.Settings,
-        contentDescription = stringResource(R.string.cd_open_settings),
-        tint = colors.mainText,
-      )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      if (onOpenDownloads != null) {
+        IconButton(
+          onClick = onOpenDownloads,
+          modifier =
+            Modifier
+              .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+              .testTag("home_downloads_button"),
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.DownloadForOffline,
+            contentDescription = stringResource(R.string.action_open_downloads),
+            tint = colors.mainText,
+          )
+        }
+      }
+
+      IconButton(
+        onClick = onOpenSettings,
+        modifier =
+          Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .testTag("home_settings_button"),
+      ) {
+        Icon(
+          imageVector = Icons.Outlined.Settings,
+          contentDescription = stringResource(R.string.cd_open_settings),
+          tint = colors.mainText,
+        )
+      }
     }
   }
 }
@@ -348,6 +390,7 @@ private fun HomeSectionTabs(
 private fun HomeLibraryReadyCard(
   stats: LibraryStats,
   onOpenPoets: (() -> Unit)?,
+  onOpenCatalog: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val colors = ChamehTheme.colors
@@ -405,6 +448,114 @@ private fun HomeLibraryReadyCard(
           )
         }
       }
+      if (onOpenCatalog != null) {
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedButton(
+          onClick = onOpenCatalog,
+          shape = RoundedCornerShape(10.dp),
+          border = BorderStroke(1.dp, colors.border),
+          colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
+          contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+          modifier = Modifier.heightIn(min = 48.dp).testTag("home_open_catalog_button"),
+        ) {
+          Text(
+            text = stringResource(R.string.action_open_catalog),
+            style = typography.label,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun HomeDownloadsSummaryCard(
+  activeDownloadCount: Int,
+  downloadedPoetCount: Int,
+  onOpenDownloads: (() -> Unit)?,
+  onOpenCatalog: (() -> Unit)?,
+  modifier: Modifier = Modifier,
+) {
+  val colors = ChamehTheme.colors
+  val typography = ChamehTheme.typography
+
+  Surface(
+    modifier = modifier.testTag("home_downloads_ready_card"),
+    shape = RoundedCornerShape(14.dp),
+    color = colors.surface,
+    border = BorderStroke(1.dp, colors.border),
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Icon(
+        imageVector = Icons.Outlined.DownloadForOffline,
+        contentDescription = null,
+        tint = colors.primary,
+        modifier = Modifier.size(34.dp),
+      )
+      Spacer(modifier = Modifier.height(14.dp))
+      Text(
+        text = stringResource(R.string.downloads_section_offline),
+        style = typography.headline,
+        color = colors.mainText,
+        textAlign = TextAlign.Center,
+      )
+      Spacer(modifier = Modifier.height(8.dp))
+      val summaryParts = buildList {
+        if (downloadedPoetCount > 0) {
+          add(stringResource(R.string.metric_poets_count, downloadedPoetCount.toPersianDigits()))
+        }
+        if (activeDownloadCount > 0) {
+          add(
+            stringResource(
+              R.string.home_downloads_active_summary,
+              activeDownloadCount.toPersianDigits(),
+            ),
+          )
+        }
+      }
+      if (summaryParts.isNotEmpty()) {
+        Text(
+          text = summaryParts.joinToString(stringResource(R.string.metric_separator)),
+          style = typography.body,
+          color = colors.secondaryText,
+          textAlign = TextAlign.Center,
+        )
+      }
+      if (onOpenDownloads != null) {
+        Spacer(modifier = Modifier.height(18.dp))
+        OutlinedButton(
+          onClick = onOpenDownloads,
+          shape = RoundedCornerShape(10.dp),
+          border = BorderStroke(1.dp, colors.primary),
+          colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+          contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+          modifier = Modifier.heightIn(min = 48.dp).testTag("home_open_downloads_button"),
+        ) {
+          Text(
+            text = stringResource(R.string.action_open_downloads),
+            style = typography.label,
+          )
+        }
+      }
+      if (onOpenCatalog != null) {
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedButton(
+          onClick = onOpenCatalog,
+          shape = RoundedCornerShape(10.dp),
+          border = BorderStroke(1.dp, colors.border),
+          colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accent),
+          contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+          modifier = Modifier.heightIn(min = 48.dp).testTag("home_open_catalog_button"),
+        ) {
+          Text(
+            text = stringResource(R.string.action_open_catalog),
+            style = typography.label,
+          )
+        }
+      }
     }
   }
 }
@@ -413,6 +564,8 @@ private fun HomeLibraryReadyCard(
 private fun HomeEmptyState(
   section: HomeSection,
   onOpenPoets: (() -> Unit)? = null,
+  onOpenCatalog: (() -> Unit)? = null,
+  onOpenDownloads: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val colors = ChamehTheme.colors
@@ -459,8 +612,25 @@ private fun HomeEmptyState(
       modifier = Modifier.widthIn(max = 360.dp),
     )
 
-    if (onOpenPoets != null) {
+    if (onOpenCatalog != null) {
       Spacer(modifier = Modifier.height(20.dp))
+      OutlinedButton(
+        onClick = onOpenCatalog,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, colors.primary),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        modifier = Modifier.heightIn(min = 48.dp).testTag("home_open_catalog_button"),
+      ) {
+        Text(
+          text = stringResource(R.string.action_open_catalog),
+          style = typography.label,
+        )
+      }
+    }
+
+    if (onOpenPoets != null) {
+      Spacer(modifier = Modifier.height(if (onOpenCatalog != null) 10.dp else 20.dp))
       OutlinedButton(
         onClick = onOpenPoets,
         shape = RoundedCornerShape(10.dp),
@@ -471,6 +641,23 @@ private fun HomeEmptyState(
       ) {
         Text(
           text = stringResource(R.string.home_open_poets_empty_hint),
+          style = typography.label,
+        )
+      }
+    }
+
+    if (onOpenDownloads != null) {
+      Spacer(modifier = Modifier.height(10.dp))
+      OutlinedButton(
+        onClick = onOpenDownloads,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, colors.border),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.secondaryText),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        modifier = Modifier.heightIn(min = 48.dp).testTag("home_open_downloads_button"),
+      ) {
+        Text(
+          text = stringResource(R.string.action_open_downloads),
           style = typography.label,
         )
       }
