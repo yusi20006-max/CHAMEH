@@ -81,7 +81,7 @@ interface DownloadTaskDao {
         processed_verses = :processedVerses,
         payload_bytes = :payloadBytes,
         updated_at = :updatedAt
-    WHERE id = :taskId
+    WHERE id = :taskId AND status != 'CANCELLED'
     """,
   )
   suspend fun updateProgress(
