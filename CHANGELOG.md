@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Generate an ephemeral debug keystore in GitHub Actions so Debug builds do not depend on a developer-local signing file.
+- Reject late download progress updates after cancellation and make cancellation a conditional database transition before stopping WorkManager, preventing completed tasks from being relabeled as cancelled.
+- Persist the collision-resolved poem slug during source-isolated imports.
+- Add regression tests for cancelled progress updates, completed-task cancellation races, and manual/Ganjoor poem slug collisions.
+- Add Ganjoor attribution and clarify that the GPL-3.0 license of service software does not automatically license poem texts.
+
+### Documentation
+- Align README with implemented v0.4.0 functionality and correct the documented download/import safety limits.
+
 ### Planned
 - Stage 5: Full-text offline Persian search (FTS + tested `2 -> 3` migration), poem bookmarks, and extended reading preferences.
 
