@@ -178,6 +178,47 @@ class DownloadManagerTest {
     assertEquals(2, fakeScheduler.enqueuedCalls.size)
   }
 
+
+  @Test
+  fun progressUpdateCannotOverwriteCancelledTask() = runBlocking {
+    val taskId =
+      (repository.enqueueDownload(
+        DownloadRequest(
+          ganjoorPoetId = 12,
+          poetName = "آزمون",
+          scope = DownloadScope.SELECTED_COLLECTIONS,
+          collections = listOf(DownloadCollectionSelection(120, "مجموعه", "collection")),
+        ),
+      ) as EnqueueDownloadResult.Enqueued).taskId
+
+    assertEquals(
+      1,
+      database.downloadTaskDao().markStatus(
+        taskId = taskId,
+        status = DownloadStatus.CANCELLED.name,
+        updatedAt = nowMillis + 1L,
+      ),
+    )
+
+    val updatedRows = database.downloadTaskDao().updateProgress(
+      taskId = taskId,
+      status = DownloadStatus.DOWNLOADING.name,
+      processedCollections = 1,
+      totalCollections = 1,
+      processedPoems = 7,
+      totalPoems = 10,
+      processedVerses = 20,
+      payloadBytes = 4096L,
+      updatedAt = nowMillis + 2L,
+    )
+
+    val task = database.downloadTaskDao().getById(taskId)!!
+    assertEquals(0, updatedRows)
+    assertEquals(DownloadStatus.CANCELLED.name, task.status)
+    assertEquals(0, task.processedPoems)
+    assertEquals(0L, task.payloadBytes)
+  }
+
   @Test
   fun recoverInterruptedTasksRequeuesOnlyTasksMissingActiveWork() = runBlocking {
     val task1 =
