@@ -119,16 +119,9 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           emulator-boot-timeout: 600
-          script: |
-            set +e
-            ./gradlew --no-daemon connectedDebugAndroidTest
-            test_status=$?
-            if [ "$test_status" -ne 0 ]; then
-              mkdir -p app/build/ci-emulator-logs
-              adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true
-              adb shell dumpsys activity activities > app/build/ci-emulator-logs/activities.txt || true
-            fi
-            exit "$test_status"
+          # The action executes script commands line-by-line. Keep failure
+          # diagnostics in one shell command so grouping is not split apart.
+          script: ./gradlew --no-daemon connectedDebugAndroidTest || (mkdir -p app/build/ci-emulator-logs; adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true; adb shell dumpsys activity activities > app/build/ci-emulator-logs/activities.txt || true; exit 1)
 
       - name: Upload instrumentation reports and emulator logs
         if: always()
