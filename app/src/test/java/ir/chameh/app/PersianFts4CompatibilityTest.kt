@@ -41,7 +41,8 @@ class PersianFts4CompatibilityTest {
       )
 
       val originalVerse = "می‌روم به کتاب‌خانه، با شِعرِ فارسی و س‍خن"
-      val originalTitle = "غزلِ حافظ شيرازي شمارهٔ ۱۲"
+      // Arabic Yeh and Kaf plus Persian digits are deliberately present in source text.
+      val originalTitle = "غزلِ حافظ شيرازي و كتاب شمارهٔ ۱۲"
       database.execSQL(
         """
         INSERT INTO verse_search (rowid, verse_text, poem_title)
@@ -58,12 +59,13 @@ class PersianFts4CompatibilityTest {
       assertEquals(listOf(101L), matchingRows(database, "کتاب خانه"))
       assertEquals(listOf(101L), matchingRows(database, "شِعر، فارسی"))
       assertEquals(listOf(101L), matchingRows(database, "حافظ شیرازی"))
+      assertEquals(listOf(101L), matchingRows(database, "کتاب"))
       assertEquals(listOf(101L), matchingRows(database, "۱۲"))
       assertEquals(listOf(101L), matchingRows(database, "س‍خن"))
 
       // The index stores normalized representations only; source/display strings stay untouched.
       assertEquals("می‌روم به کتاب‌خانه، با شِعرِ فارسی و س‍خن", originalVerse)
-      assertEquals("غزلِ حافظ شيرازي شمارهٔ ۱۲", originalTitle)
+      assertEquals("غزلِ حافظ شيرازي و كتاب شمارهٔ ۱۲", originalTitle)
     } finally {
       database.close()
     }
