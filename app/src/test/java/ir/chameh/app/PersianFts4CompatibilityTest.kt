@@ -28,7 +28,10 @@ class PersianFts4CompatibilityTest {
           assertTrue(cursor.moveToFirst())
           cursor.getString(0)
         }
-      assertTrue("Expected a platform SQLite version, got $sqliteVersion", sqliteVersion.isNotBlank())
+      assertTrue(
+        "Expected a platform SQLite version, got $sqliteVersion",
+        sqliteVersion.isNotBlank(),
+      )
 
       database.execSQL(
         """
@@ -48,7 +51,7 @@ class PersianFts4CompatibilityTest {
         INSERT INTO verse_search (rowid, verse_text, poem_title)
         VALUES (?, ?, ?)
         """.trimIndent(),
-        arrayOf(
+        arrayOf<Any?>(
           101L,
           PersianTextNormalizer.normalizeVerseText(originalVerse),
           PersianTextNormalizer.normalizeTitle(originalTitle),
