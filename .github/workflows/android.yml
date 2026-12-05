@@ -53,6 +53,15 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew --no-daemon lintDebug
 
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chameh-unit-test-reports
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:

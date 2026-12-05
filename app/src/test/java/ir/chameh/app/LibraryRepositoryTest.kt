@@ -225,6 +225,8 @@ class LibraryRepositoryTest {
     assertEquals(1, firstResult.collectionsImported)
     assertEquals(1, firstResult.poemsImported)
     assertEquals(2, firstResult.versesImported)
+    assertEquals(2, database.verseSearchDao().countIndexedVerses())
+    assertEquals(1, matchingIndexedVerses("آزمایشی").size)
     assertTrue(progressEvents.isNotEmpty())
     assertEquals(1, progressEvents.last().processedCollections)
     assertEquals(1, progressEvents.last().processedPoems)
@@ -265,6 +267,10 @@ class LibraryRepositoryTest {
       listOf("متن به‌روزشدهٔ بیت اول"),
       repository.getVersesByPoem(poemId).map { it.text },
     )
+    assertEquals(1, database.verseSearchDao().countIndexedVerses())
+    assertTrue(matchingIndexedVerses("آزمایشی").isEmpty())
+    assertEquals(1, matchingIndexedVerses("به‌روزشده").size)
+    assertEquals(1, matchingIndexedVerses("غزل").size)
   }
 
   @Test
@@ -486,5 +492,16 @@ class LibraryRepositoryTest {
     assertEquals("manual", poems.single { it.sourceId == "manual-poem-1" }.sourceType)
     assertEquals("ganjoor", poems.single { it.sourceId == "ganjoor-poem-1" }.sourceType)
   }
+
+
+  private fun matchingIndexedVerses(term: String): List<Long> =
+    database.openHelper.readableDatabase.query(
+      "SELECT rowid FROM verse_search WHERE verse_search MATCH ? ORDER BY rowid",
+      arrayOf(term),
+    ).use { cursor ->
+      buildList {
+        while (cursor.moveToNext()) add(cursor.getLong(0))
+      }
+    }
 
 }

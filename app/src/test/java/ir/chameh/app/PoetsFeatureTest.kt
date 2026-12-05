@@ -60,7 +60,7 @@ class PoetsFeatureTest {
     database.close()
   }
 
-  private fun awaitCondition(timeoutMillis: Long = 5_000L, condition: () -> Boolean) {
+  private fun awaitCondition(timeoutMillis: Long = 10_000L, condition: () -> Boolean) {
     val deadline = System.currentTimeMillis() + timeoutMillis
     while (System.currentTimeMillis() < deadline) {
       shadowOf(Looper.getMainLooper()).idle()

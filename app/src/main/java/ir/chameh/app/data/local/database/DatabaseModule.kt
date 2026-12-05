@@ -19,6 +19,13 @@ object DatabaseModule {
 
   private val foreignKeyEnforcementCallback =
     object : RoomDatabase.Callback() {
+      override fun onCreate(db: SupportSQLiteDatabase) {
+        super.onCreate(db)
+        // Fresh installs do not execute schema migrations, so install the same FTS triggers
+        // that MIGRATION_2_3 installs for upgraded databases.
+        ChamehDatabase.installVerseSearchTriggers(db)
+      }
+
       override fun onOpen(db: SupportSQLiteDatabase) {
         super.onOpen(db)
         db.execSQL("PRAGMA foreign_keys = ON")
