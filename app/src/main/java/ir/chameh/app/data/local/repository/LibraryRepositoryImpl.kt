@@ -176,7 +176,7 @@ class LibraryRepositoryImpl(
         v.position ASC, v.id ASC
       LIMIT ? OFFSET ?
       """.trimIndent(),
-      arrayOf(
+      arrayOf<Any?>(
         phrase, phrase, phrase, phrase, phrase, phrase,
         ftsExpression,
         request.poetId, request.poetId,
