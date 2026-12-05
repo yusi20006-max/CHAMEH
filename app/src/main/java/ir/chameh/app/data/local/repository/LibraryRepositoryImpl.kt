@@ -1,6 +1,7 @@
 package ir.chameh.app.data.local.repository
 
 import androidx.room.withTransaction
+import androidx.sqlite.db.SimpleSQLiteQuery
 import ir.chameh.app.data.local.database.ChamehDatabase
 import ir.chameh.app.data.local.entity.CollectionEntity
 import ir.chameh.app.data.local.entity.PoemEntity
@@ -18,8 +19,13 @@ import ir.chameh.app.domain.model.Poem
 import ir.chameh.app.domain.model.Poet
 import ir.chameh.app.domain.model.PoetImportBundle
 import ir.chameh.app.domain.model.PoetSummary
+import ir.chameh.app.domain.model.SearchPage
+import ir.chameh.app.domain.model.SearchRequest
+import ir.chameh.app.domain.model.SearchResult
 import ir.chameh.app.domain.model.Verse
 import ir.chameh.app.domain.repository.LibraryRepository
+import ir.chameh.app.domain.search.PersianSearchQueryBuilder
+import ir.chameh.app.domain.search.PersianSearchSnippetBuilder
 import ir.chameh.app.domain.text.PersianTextNormalizer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -40,6 +46,7 @@ class LibraryRepositoryImpl(
   private val collectionDao = database.collectionDao()
   private val poemDao = database.poemDao()
   private val verseDao = database.verseDao()
+  private val verseSearchDao = database.verseSearchDao()
 
   override fun observePoets(): Flow<List<Poet>> =
     poetDao.observeAll().map { entities -> entities.map { it.toDomain() } }
@@ -120,6 +127,91 @@ class LibraryRepositoryImpl(
 
   override suspend fun getVersesByPoem(poemId: Long): List<Verse> =
     verseDao.getByPoemId(poemId).map { it.toDomain() }
+
+
+  override fun observeSearch(request: SearchRequest): Flow<SearchPage> {
+    require(request.limit in 1..SearchRequest.MAX_PAGE_SIZE) {
+      "limit must be between 1 and ${SearchRequest.MAX_PAGE_SIZE}"
+    }
+    require(request.offset >= 0) { "offset must be non-negative" }
+    require(request.poetId == null || request.poetId > 0) { "poetId must be positive" }
+    require(request.collectionId == null || request.collectionId > 0) { "collectionId must be positive" }
+
+    val ftsExpression = PersianSearchQueryBuilder.build(request.query)
+      ?: return kotlinx.coroutines.flow.flowOf(SearchPage(emptyList(), false, null))
+    val phrase = PersianSearchQueryBuilder.normalizedPhrase(request.query)
+    val query = SimpleSQLiteQuery(
+      """
+      SELECT
+        v.id AS verse_id,
+        p.id AS poem_id,
+        c.id AS collection_id,
+        poet.id AS poet_id,
+        v.position AS verse_position,
+        v.text AS verse_text,
+        p.title AS poem_title,
+        c.title AS collection_title,
+        poet.name AS poet_name,
+        CASE
+          WHEN v.normalized_text = ? THEN 0
+          WHEN p.normalized_title = ? THEN 1
+          WHEN substr(v.normalized_text, 1, length(?)) = ? THEN 2
+          WHEN instr(v.normalized_text, ?) > 0 THEN 3
+          WHEN instr(p.normalized_title, ?) > 0 THEN 4
+          ELSE 5
+        END AS rank
+      FROM verse_search
+      INNER JOIN verses v ON v.id = verse_search.rowid
+      INNER JOIN poems p ON p.id = v.poem_id
+      INNER JOIN collections c ON c.id = p.collection_id
+      INNER JOIN poets poet ON poet.id = c.poet_id
+      WHERE verse_search MATCH ?
+        AND (? IS NULL OR poet.id = ?)
+        AND (? IS NULL OR c.id = ?)
+      ORDER BY
+        rank ASC,
+        poet.sort_order ASC, poet.id ASC,
+        c.sort_order ASC, c.id ASC,
+        p.sort_order ASC, p.id ASC,
+        v.position ASC, v.id ASC
+      LIMIT ? OFFSET ?
+      """.trimIndent(),
+      arrayOf(
+        phrase, phrase, phrase, phrase, phrase, phrase,
+        ftsExpression,
+        request.poetId, request.poetId,
+        request.collectionId, request.collectionId,
+        request.limit + 1, request.offset,
+      ),
+    )
+    return verseSearchDao.observeSearch(query).map { rows ->
+      val hasMore = rows.size > request.limit
+      val pageRows = if (hasMore) rows.take(request.limit) else rows
+      val results = pageRows.map { row ->
+        val snippet = PersianSearchSnippetBuilder.build(row.verseText, request.query)
+        SearchResult(
+          verseId = row.verseId,
+          poemId = row.poemId,
+          collectionId = row.collectionId,
+          poetId = row.poetId,
+          versePosition = row.versePosition,
+          verseText = row.verseText,
+          poemTitle = row.poemTitle,
+          collectionTitle = row.collectionTitle,
+          poetName = row.poetName,
+          snippet = snippet.text,
+          highlightStart = snippet.highlightStart,
+          highlightEnd = snippet.highlightEnd,
+          rank = row.rank,
+        )
+      }
+      SearchPage(
+        results = results,
+        hasMore = hasMore,
+        nextOffset = if (hasMore) request.offset + results.size else null,
+      )
+    }
+  }
 
   override fun observePoetCount(): Flow<Int> = poetDao.observeCount()
 

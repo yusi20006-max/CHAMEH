@@ -9,6 +9,8 @@ import ir.chameh.app.domain.model.Poem
 import ir.chameh.app.domain.model.Poet
 import ir.chameh.app.domain.model.PoetImportBundle
 import ir.chameh.app.domain.model.PoetSummary
+import ir.chameh.app.domain.model.SearchPage
+import ir.chameh.app.domain.model.SearchRequest
 import ir.chameh.app.domain.model.Verse
 import kotlinx.coroutines.flow.Flow
 
@@ -54,6 +56,9 @@ interface LibraryRepository {
   fun observeVersesByPoem(poemId: Long): Flow<List<Verse>>
 
   suspend fun getVersesByPoem(poemId: Long): List<Verse>
+
+  // ---- Offline Search ----
+  fun observeSearch(request: SearchRequest): Flow<SearchPage>
 
   // ---- Counts ----
   fun observePoetCount(): Flow<Int>
