@@ -498,7 +498,7 @@ class ChamehDatabaseTest {
 
     database.openHelper.writableDatabase.execSQL(
       "UPDATE verses SET normalized_text = ? WHERE id = ?",
-      arrayOf("خزان رسید و گل پژمرد", verseId),
+      arrayOf<Any?>("خزان رسید و گل پژمرد", verseId),
     )
     assertTrue(matchingVerseIds("بهار").isEmpty())
     assertEquals(listOf(verseId), matchingVerseIds("خزان"))
