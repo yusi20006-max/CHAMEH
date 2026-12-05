@@ -225,6 +225,8 @@ class LibraryRepositoryTest {
     assertEquals(1, firstResult.collectionsImported)
     assertEquals(1, firstResult.poemsImported)
     assertEquals(2, firstResult.versesImported)
+    assertEquals(2, database.verseSearchDao().countIndexedVerses())
+    assertEquals(1, matchingIndexedVerses("آزمایشی").size)
     assertTrue(progressEvents.isNotEmpty())
     assertEquals(1, progressEvents.last().processedCollections)
     assertEquals(1, progressEvents.last().processedPoems)
@@ -265,6 +267,10 @@ class LibraryRepositoryTest {
       listOf("متن به‌روزشدهٔ بیت اول"),
       repository.getVersesByPoem(poemId).map { it.text },
     )
+    assertEquals(1, database.verseSearchDao().countIndexedVerses())
+    assertTrue(matchingIndexedVerses("آزمایشی").isEmpty())
+    assertEquals(1, matchingIndexedVerses("به‌روزشده").size)
+    assertEquals(1, matchingIndexedVerses("غزل").size)
   }
 
   @Test
