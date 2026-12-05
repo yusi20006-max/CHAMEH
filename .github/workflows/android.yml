@@ -53,6 +53,15 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew --no-daemon lintDebug
 
+      - name: Upload generated Room schema artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chameh-room-schema-v3
+          path: app/schemas/ir.chameh.app.data.local.database.ChamehDatabase/3.json
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
