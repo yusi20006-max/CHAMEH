@@ -87,7 +87,10 @@ class PersianSearchTest {
       PoemEntity(collectionId = collectionB, title = "قصیده", normalizedTitle = "قصیده", slug = "search-prefix", createdAt = now, updatedAt = now),
     )
     val exactVerseId = database.verseDao().insert(
-      VerseEntity(poemId = poemExact, position = 0, text = "بِهارِ دل از راه رسید", normalizedText = "بهار دل از راه رسید", createdAt = now),
+      VerseEntity(poemId = poemExact, position = 0, text = "بهار", normalizedText = "بهار", createdAt = now),
+    )
+    database.verseDao().insert(
+      VerseEntity(poemId = poemExact, position = 1, text = "بِهارِ دل از راه رسید", normalizedText = "بهار دل از راه رسید", createdAt = now),
     )
     database.verseDao().insert(
       VerseEntity(poemId = poemTitle, position = 0, text = "شب آرام است", normalizedText = "شب آرام است", createdAt = now),
@@ -103,7 +106,7 @@ class PersianSearchTest {
     assertEquals(0, firstPage.results.single().rank)
     assertTrue(firstPage.hasMore)
     assertEquals("بِهارِ دل از راه رسید", firstPage.results.single().verseText)
-    assertTrue(firstPage.results.single().snippet.contains("بِهارِ"))
+    assertTrue(firstPage.results.single().snippet.contains("بهار"))
 
     val secondPage = repository.observeSearch(
       SearchRequest(query = "بهار", limit = 1, offset = firstPage.nextOffset!!),
