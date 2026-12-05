@@ -190,11 +190,14 @@ abstract class ChamehDatabase : RoomDatabase() {
         CREATE TRIGGER IF NOT EXISTS `verse_search_poems_after_title_update`
         AFTER UPDATE OF `normalized_title` ON `poems`
         BEGIN
-          UPDATE `verse_search`
-          SET `poem_title` = NEW.normalized_title
+          DELETE FROM `verse_search`
           WHERE `rowid` IN (
             SELECT `id` FROM `verses` WHERE `poem_id` = NEW.id
           );
+          INSERT INTO `verse_search` (`rowid`, `verse_text`, `poem_title`)
+          SELECT `verses`.`id`, `verses`.`normalized_text`, NEW.normalized_title
+          FROM `verses`
+          WHERE `verses`.`poem_id` = NEW.id;
         END
         """.trimIndent(),
       )
