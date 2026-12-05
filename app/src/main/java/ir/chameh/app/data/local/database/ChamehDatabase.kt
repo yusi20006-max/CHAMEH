@@ -4,24 +4,27 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
+import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import ir.chameh.app.data.local.dao.CollectionDao
 import ir.chameh.app.data.local.dao.DownloadTaskDao
 import ir.chameh.app.data.local.dao.PoemDao
 import ir.chameh.app.data.local.dao.PoetDao
 import ir.chameh.app.data.local.dao.VerseDao
+import ir.chameh.app.data.local.dao.VerseSearchDao
 import ir.chameh.app.data.local.database.converters.DatabaseConverters
 import ir.chameh.app.data.local.entity.CollectionEntity
 import ir.chameh.app.data.local.entity.DownloadTaskEntity
 import ir.chameh.app.data.local.entity.PoemEntity
 import ir.chameh.app.data.local.entity.PoetEntity
 import ir.chameh.app.data.local.entity.VerseEntity
+import ir.chameh.app.data.local.entity.VerseSearchEntity
 
 /**
  * Local-first SQLite database for Chameh's offline Persian poetry library.
  *
  * Schema versioning & migration policy:
- * - Current schema version is [SCHEMA_VERSION] (2).
+ * - Current schema version is [SCHEMA_VERSION] (3).
  * - `exportSchema = true` exports versioned JSON schemas into `app/schemas/` so every
  *   schema upgrade is verified against exported schemas with explicit [Migration] objects.
  * - Destructive fallback migrations are intentionally NOT enabled in production.
@@ -33,6 +36,7 @@ import ir.chameh.app.data.local.entity.VerseEntity
     PoemEntity::class,
     VerseEntity::class,
     DownloadTaskEntity::class,
+    VerseSearchEntity::class,
   ],
   version = ChamehDatabase.SCHEMA_VERSION,
   exportSchema = true,
@@ -50,9 +54,24 @@ abstract class ChamehDatabase : RoomDatabase() {
 
   abstract fun downloadTaskDao(): DownloadTaskDao
 
+  abstract fun verseSearchDao(): VerseSearchDao
+
+  /**
+   * Rebuilds the derived FTS index from authoritative normalized source columns.
+   *
+   * Call from a maintenance/recovery path when an integrity check detects missing or stale rows.
+   * The delete and backfill are atomic; readers never observe a partially rebuilt index.
+   */
+  suspend fun rebuildVerseSearchIndex() {
+    withTransaction {
+      verseSearchDao().clearIndex()
+      verseSearchDao().repopulateFromLibrary()
+    }
+  }
+
   companion object {
     const val DATABASE_NAME = "chameh_library.db"
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 3
 
     /**
      * Upgrades schema version 1 -> 2 by creating the persistent `download_tasks` table and
@@ -100,6 +119,85 @@ abstract class ChamehDatabase : RoomDatabase() {
         }
       }
 
-    val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+    /**
+     * Adds the contentful FTS4 index, backfills all existing verses, and installs source-table
+     * triggers. All work is executed by Room inside the migration transaction.
+     */
+    val MIGRATION_2_3: Migration =
+      object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL(CREATE_VERSE_SEARCH_TABLE_SQL)
+          db.execSQL(
+            """
+            INSERT INTO `verse_search` (`rowid`, `verse_text`, `poem_title`)
+            SELECT `verses`.`id`, `verses`.`normalized_text`, `poems`.`normalized_title`
+            FROM `verses`
+            INNER JOIN `poems` ON `poems`.`id` = `verses`.`poem_id`
+            """.trimIndent(),
+          )
+          installVerseSearchTriggers(db)
+        }
+      }
+
+    val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+
+    private const val CREATE_VERSE_SEARCH_TABLE_SQL =
+      "CREATE VIRTUAL TABLE IF NOT EXISTS `verse_search` USING FTS4(`verse_text`, `poem_title`, tokenize=unicode61)"
+
+    /**
+     * Installs the same triggers for fresh databases and migrated databases.
+     *
+     * Keep this function idempotent: Room calls the fresh-install callback once, while migrations
+     * create the triggers as part of the atomic 2 -> 3 upgrade.
+     */
+    fun installVerseSearchTriggers(db: SupportSQLiteDatabase) {
+      db.execSQL(
+        """
+        CREATE TRIGGER IF NOT EXISTS `verse_search_verses_after_insert`
+        AFTER INSERT ON `verses`
+        BEGIN
+          INSERT INTO `verse_search` (`rowid`, `verse_text`, `poem_title`)
+          SELECT NEW.id, NEW.normalized_text, `poems`.`normalized_title`
+          FROM `poems`
+          WHERE `poems`.`id` = NEW.poem_id;
+        END
+        """.trimIndent(),
+      )
+      db.execSQL(
+        """
+        CREATE TRIGGER IF NOT EXISTS `verse_search_verses_after_delete`
+        AFTER DELETE ON `verses`
+        BEGIN
+          DELETE FROM `verse_search` WHERE `rowid` = OLD.id;
+        END
+        """.trimIndent(),
+      )
+      db.execSQL(
+        """
+        CREATE TRIGGER IF NOT EXISTS `verse_search_verses_after_update`
+        AFTER UPDATE OF `normalized_text`, `poem_id` ON `verses`
+        BEGIN
+          DELETE FROM `verse_search` WHERE `rowid` = OLD.id;
+          INSERT INTO `verse_search` (`rowid`, `verse_text`, `poem_title`)
+          SELECT NEW.id, NEW.normalized_text, `poems`.`normalized_title`
+          FROM `poems`
+          WHERE `poems`.`id` = NEW.poem_id;
+        END
+        """.trimIndent(),
+      )
+      db.execSQL(
+        """
+        CREATE TRIGGER IF NOT EXISTS `verse_search_poems_after_title_update`
+        AFTER UPDATE OF `normalized_title` ON `poems`
+        BEGIN
+          UPDATE `verse_search`
+          SET `poem_title` = NEW.normalized_title
+          WHERE `rowid` IN (
+            SELECT `id` FROM `verses` WHERE `poem_id` = NEW.id
+          );
+        END
+        """.trimIndent(),
+      )
+    }
   }
 }
