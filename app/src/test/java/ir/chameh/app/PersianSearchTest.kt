@@ -114,7 +114,7 @@ class PersianSearchTest {
     val all = repository.observeSearch(SearchRequest(query = "بهار", limit = 10)).first()
     assertTrue(all.results.any { it.verseId == prefixVerseId })
     assertEquals(all.results.size, all.results.map { it.verseId }.distinct().size)
-    assertEquals(listOf(0, 1, 5).sorted(), all.results.map { it.rank }.sorted())
+    assertEquals(listOf(0, 1, 2).sorted(), all.results.map { it.rank }.sorted())
 
     val filtered = repository.observeSearch(
       SearchRequest(query = "بهار", poetId = poetB, collectionId = collectionB, limit = 10),

@@ -4,7 +4,7 @@ import ir.chameh.app.domain.text.PersianTextNormalizer
 
 /** Original-text snippet generation. Highlight offsets always refer to the returned snippet. */
 object PersianSearchSnippetBuilder {
-  private val wordRegex = Regex("[\\p{L}\\p{N}]+")
+  private val wordRegex = Regex("[\\p{L}\\p{M}\\p{N}]+")
 
   data class Snippet(
     val text: String,
@@ -19,7 +19,7 @@ object PersianSearchSnippetBuilder {
 
     val match = wordRegex.findAll(originalText).firstOrNull { range ->
       val normalizedWord = PersianTextNormalizer.normalize(range.value)
-      terms.any { term -> normalizedWord.contains(term) || term.contains(normalizedWord) }
+      terms.any { term -> normalizedWord.contains(term) }
     }
 
     if (match == null) return Snippet(trimToWindow(originalText, contextChars), null, null)

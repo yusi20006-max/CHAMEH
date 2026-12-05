@@ -3,7 +3,6 @@ package ir.chameh.app.data.local.dao
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.RawQuery
-import androidx.room.Embedded
 import androidx.sqlite.db.SupportSQLiteQuery
 import ir.chameh.app.data.local.entity.CollectionEntity
 import ir.chameh.app.data.local.entity.PoemEntity
