@@ -128,7 +128,9 @@ class PersianSearchTest {
   }
 
   @Test(expected = IllegalArgumentException::class)
-  fun rejectsInvalidPaginationLimit() = runBlocking {
-    LibraryRepositoryImpl(database).observeSearch(SearchRequest(query = "بهار", limit = 0))
+  fun rejectsInvalidPaginationLimit() {
+    runBlocking {
+      LibraryRepositoryImpl(database).observeSearch(SearchRequest(query = "بهار", limit = 0))
+    }
   }
 }
