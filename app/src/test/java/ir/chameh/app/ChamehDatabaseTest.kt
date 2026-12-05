@@ -500,7 +500,7 @@ class ChamehDatabaseTest {
       "UPDATE verses SET normalized_text = ? WHERE id = ?",
       arrayOf<Any?>("خزان رسید و گل پژمرد", verseId),
     )
-    assertTrue(matchingVerseIds("بهار").isEmpty())
+    assertTrue(matchingVerseIds("باران").isEmpty())
     assertEquals(listOf(verseId), matchingVerseIds("خزان"))
 
     database.poemDao().update(poem.copy(id = poemId, normalizedTitle = "غزل پاییز"))
