@@ -470,4 +470,61 @@ class ChamehDatabaseTest {
     assertNotNull(database.poemDao().getById(poemId))
     assertTrue(database.verseDao().observeCountByPoemId(poemId).first() == 1_000)
   }
+
+  @Test
+  fun ftsTriggersTrackVerseAndPoemChangesAndIndexCanBeRebuilt() = runBlocking {
+    val now = 1_700_000_000_000L
+    val poetId = database.poetDao().insert(
+      PoetEntity(name = "حافظ", normalizedName = "حافظ", slug = "fts-poet", createdAt = now, updatedAt = now),
+    )
+    val collectionId = database.collectionDao().insert(
+      CollectionEntity(poetId = poetId, title = "غزلیات", normalizedTitle = "غزلیات", slug = "fts-collection", createdAt = now, updatedAt = now),
+    )
+    val poem = PoemEntity(
+      collectionId = collectionId,
+      title = "غزل بهار",
+      normalizedTitle = "غزل بهار",
+      slug = "fts-poem",
+      createdAt = now,
+      updatedAt = now,
+    )
+    val poemId = database.poemDao().insert(poem)
+    val verseId = database.verseDao().insert(
+      VerseEntity(poemId = poemId, position = 0, text = "بهار آمد و گل خندید", normalizedText = "بهار آمد و گل خندید", createdAt = now),
+    )
+
+    assertEquals(listOf(verseId), matchingVerseIds("بهار"))
+    assertEquals(listOf(verseId), matchingVerseIds("غزل"))
+
+    database.openHelper.writableDatabase.execSQL(
+      "UPDATE verses SET normalized_text = ? WHERE id = ?",
+      arrayOf("خزان رسید و گل پژمرد", verseId),
+    )
+    assertTrue(matchingVerseIds("بهار").isEmpty())
+    assertEquals(listOf(verseId), matchingVerseIds("خزان"))
+
+    database.poemDao().update(poem.copy(normalizedTitle = "غزل پاییز"))
+    assertTrue(matchingVerseIds("غزل").isEmpty())
+    assertEquals(listOf(verseId), matchingVerseIds("پاییز"))
+
+    database.openHelper.writableDatabase.execSQL("DELETE FROM verse_search")
+    assertEquals(0, database.verseSearchDao().countIndexedVerses())
+    database.rebuildVerseSearchIndex()
+    assertEquals(1, database.verseSearchDao().countIndexedVerses())
+    assertEquals(listOf(verseId), matchingVerseIds("خزان"))
+
+    database.verseDao().deleteByPoemId(poemId)
+    assertEquals(0, database.verseSearchDao().countIndexedVerses())
+  }
+
+  private fun matchingVerseIds(term: String): List<Long> =
+    database.openHelper.readableDatabase.query(
+      "SELECT rowid FROM verse_search WHERE verse_search MATCH ? ORDER BY rowid",
+      arrayOf(term),
+    ).use { cursor ->
+      buildList {
+        while (cursor.moveToNext()) add(cursor.getLong(0))
+      }
+    }
+
 }
