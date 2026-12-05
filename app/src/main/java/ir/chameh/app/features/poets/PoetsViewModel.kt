@@ -33,6 +33,7 @@ class PoetsViewModel(
   val uiState: StateFlow<PoetsUiState> = _uiState.asStateFlow()
 
   private var loadJob: Job? = null
+  private var loadMoreJob: Job? = null
   private var lastKnownTotalCount: Int? = null
   private var initialLoadCompleted = false
 
@@ -65,6 +66,8 @@ class PoetsViewModel(
 
   private fun loadInitialPage(knownTotalCount: Int?) {
     loadJob?.cancel()
+    loadMoreJob?.cancel()
+    loadMoreJob = null
     loadJob =
       viewModelScope.launch {
         _uiState.value = PoetsUiState.Loading
@@ -107,12 +110,12 @@ class PoetsViewModel(
   fun loadNextPage() {
     val current = _uiState.value as? PoetsUiState.Content ?: return
     if (current.isLoadingMore || !current.hasMore) return
-    if (loadJob?.isActive == true) return
+    if (loadMoreJob?.isActive == true) return
 
     val nextOffset = current.poets.size
     _uiState.value = current.copy(isLoadingMore = true, loadMoreError = false)
 
-    loadJob =
+    loadMoreJob =
       viewModelScope.launch {
         try {
           val nextPage =
