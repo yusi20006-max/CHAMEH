@@ -503,7 +503,7 @@ class ChamehDatabaseTest {
     assertTrue(matchingVerseIds("بهار").isEmpty())
     assertEquals(listOf(verseId), matchingVerseIds("خزان"))
 
-    database.poemDao().update(poem.copy(normalizedTitle = "غزل پاییز"))
+    database.poemDao().update(poem.copy(id = poemId, normalizedTitle = "غزل پاییز"))
     assertTrue(matchingVerseIds("غزل").isEmpty())
     assertEquals(listOf(verseId), matchingVerseIds("پاییز"))
 
