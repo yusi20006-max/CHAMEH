@@ -142,7 +142,7 @@ abstract class ChamehDatabase : RoomDatabase() {
     val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
     private const val CREATE_VERSE_SEARCH_TABLE_SQL =
-      "CREATE VIRTUAL TABLE IF NOT EXISTS `verse_search` USING FTS4(`verse_text`, `poem_title`, tokenize=unicode61)"
+      "CREATE VIRTUAL TABLE IF NOT EXISTS `verse_search` USING FTS4(`verse_text` TEXT NOT NULL, `poem_title` TEXT NOT NULL, tokenize=unicode61)"
 
     /**
      * Installs the same triggers for fresh databases and migrated databases.
