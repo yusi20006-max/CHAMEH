@@ -493,7 +493,7 @@ class ChamehDatabaseTest {
       VerseEntity(poemId = poemId, position = 0, text = "باران آمد و گل خندید", normalizedText = "باران آمد و گل خندید", createdAt = now),
     )
 
-    assertEquals(listOf(verseId), matchingVerseIds("باران")
+    assertEquals(listOf(verseId), matchingVerseIds("باران"))
     assertEquals(listOf(verseId), matchingVerseIds("غزل"))
 
     database.openHelper.writableDatabase.execSQL(
