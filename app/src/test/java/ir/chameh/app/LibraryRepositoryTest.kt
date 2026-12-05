@@ -493,4 +493,15 @@ class LibraryRepositoryTest {
     assertEquals("ganjoor", poems.single { it.sourceId == "ganjoor-poem-1" }.sourceType)
   }
 
+
+  private fun matchingIndexedVerses(term: String): List<Long> =
+    database.openHelper.readableDatabase.query(
+      "SELECT rowid FROM verse_search WHERE verse_search MATCH ? ORDER BY rowid",
+      arrayOf(term),
+    ).use { cursor ->
+      buildList {
+        while (cursor.moveToNext()) add(cursor.getLong(0))
+      }
+    }
+
 }
