@@ -5,9 +5,10 @@ import ir.chameh.app.domain.text.PersianTextNormalizer
 /**
  * Builds a conservative FTS4 expression from untrusted user input.
  *
- * Tokens are normalized before they reach SQLite, quoted, and joined with AND.
- * A trailing FTS prefix operator enables partial last-word and full-word matching.
- * Punctuation is never interpreted as FTS syntax.
+ * Every token is normalized and reduced to Unicode letters/digits before being emitted.
+ * FTS4 requires an unquoted token followed by * for true token-prefix matching; quoting it
+ * as a phrase ("token"*) disables the expected prefix behavior on Android's SQLite.
+ * Since tokenRegex is a strict whitelist, user punctuation and FTS operators never reach SQL.
  */
 object PersianSearchQueryBuilder {
   private val tokenRegex = Regex("[\\p{L}\\p{N}]+")
@@ -26,7 +27,7 @@ object PersianSearchQueryBuilder {
   fun build(query: String?): String? {
     val tokens = terms(query)
     if (tokens.isEmpty()) return null
-    return tokens.joinToString(" AND ") { token -> "\"$token\"*" }
+    return tokens.joinToString(" AND ") { token -> "$token*" }
   }
 
   fun normalizedPhrase(query: String?): String =
