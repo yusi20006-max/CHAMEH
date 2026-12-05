@@ -490,10 +490,10 @@ class ChamehDatabaseTest {
     )
     val poemId = database.poemDao().insert(poem)
     val verseId = database.verseDao().insert(
-      VerseEntity(poemId = poemId, position = 0, text = "بهار آمد و گل خندید", normalizedText = "بهار آمد و گل خندید", createdAt = now),
+      VerseEntity(poemId = poemId, position = 0, text = "باران آمد و گل خندید", normalizedText = "باران آمد و گل خندید", createdAt = now),
     )
 
-    assertEquals(listOf(verseId), matchingVerseIds("بهار"))
+    assertEquals(listOf(verseId), matchingVerseIds("باران")
     assertEquals(listOf(verseId), matchingVerseIds("غزل"))
 
     database.openHelper.writableDatabase.execSQL(
