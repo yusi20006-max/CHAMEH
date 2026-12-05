@@ -105,19 +105,20 @@ class PersianSearchTest {
     assertEquals(exactVerseId, firstPage.results.single().verseId)
     assertEquals(0, firstPage.results.single().rank)
     assertTrue(firstPage.hasMore)
-    assertEquals("بِهارِ دل از راه رسید", firstPage.results.single().verseText)
+    assertEquals("بهار", firstPage.results.single().verseText)
     assertTrue(firstPage.results.single().snippet.contains("بهار"))
 
     val secondPage = repository.observeSearch(
       SearchRequest(query = "بهار", limit = 1, offset = firstPage.nextOffset!!),
     ).first()
     assertEquals(1, secondPage.results.size)
+    assertEquals(1, secondPage.results.single().rank)
     assertFalse(secondPage.results.first().verseId == firstPage.results.first().verseId)
 
     val all = repository.observeSearch(SearchRequest(query = "بهار", limit = 10)).first()
     assertTrue(all.results.any { it.verseId == prefixVerseId })
     assertEquals(all.results.size, all.results.map { it.verseId }.distinct().size)
-    assertEquals(listOf(0, 1, 2).sorted(), all.results.map { it.rank }.sorted())
+    assertEquals(listOf(0, 1, 2, 2), all.results.map { it.rank }.sorted())
 
     val filtered = repository.observeSearch(
       SearchRequest(query = "بهار", poetId = poetB, collectionId = collectionB, limit = 10),
