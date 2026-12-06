@@ -104,6 +104,7 @@ fun HomeScreen(
   onOpenPoets: (() -> Unit)? = null,
   onOpenCatalog: (() -> Unit)? = null,
   onOpenDownloads: (() -> Unit)? = null,
+  onOpenSearch: (() -> Unit)? = null,
 ) {
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
@@ -152,12 +153,16 @@ fun HomeScreen(
 
         InitialSearchBar(
           onClick = {
-            coroutineScope.launch {
-              snackbarHostState.currentSnackbarData?.dismiss()
-              snackbarHostState.showSnackbar(
-                message = searchNotReadyMessage,
-                duration = SnackbarDuration.Short,
-              )
+            if (onOpenSearch != null) {
+              onOpenSearch()
+            } else {
+              coroutineScope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                  message = searchNotReadyMessage,
+                  duration = SnackbarDuration.Short,
+                )
+              }
             }
           },
         )
