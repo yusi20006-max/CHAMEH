@@ -267,6 +267,7 @@ private fun SearchResultCard(result: SearchResult, onClick: () -> Unit) {
   }
 }
 
+@Composable
 private fun highlightedSnippet(result: SearchResult) = buildAnnotatedString {
   append(result.snippet)
   val start = result.highlightStart
