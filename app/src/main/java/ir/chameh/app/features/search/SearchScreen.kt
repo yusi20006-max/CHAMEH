@@ -183,7 +183,7 @@ private fun SearchHint() {
 private fun SearchEmptyState() {
   val colors = ChamehTheme.colors
   Column(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 36.dp),
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 36.dp).testTag("search_empty_state"),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Text(stringResource(R.string.search_empty_title), style = ChamehTheme.typography.title, color = colors.mainText)
