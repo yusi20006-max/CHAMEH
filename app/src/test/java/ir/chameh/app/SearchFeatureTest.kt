@@ -2,6 +2,9 @@ package ir.chameh.app
 
 import android.content.Context
 import android.os.Looper
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import ir.chameh.app.core.ui.theme.ChamehTheme
 import ir.chameh.app.core.ui.theme.ThemeMode
@@ -149,6 +153,35 @@ class SearchFeatureTest {
       composeTestRule.onNodeWithTag("search_screen").assertIsDisplayed()
       composeTestRule.onNodeWithTag("search_empty_state").assertIsDisplayed()
     }
+  }
+
+  @Test
+  fun searchScreenRendersOnCompactAndWideViewports() {
+    var viewportWidth by mutableStateOf(360.dp)
+    var viewportHeight by mutableStateOf(640.dp)
+    composeTestRule.setContent {
+      Box(Modifier.width(viewportWidth).height(viewportHeight)) {
+        ChamehTheme(themeMode = ThemeMode.MINIMAL_WHITE) {
+          SearchScreen(
+            uiState = SearchUiState(query = "ناموجود", hasSearched = true),
+            onQueryChange = {},
+            onClearQuery = {},
+            onRetry = {},
+            onLoadMore = {},
+            onOpenResult = {},
+            onNavigateBack = {},
+          )
+        }
+      }
+    }
+    composeTestRule.onNodeWithTag("search_screen").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("search_empty_state").assertIsDisplayed()
+
+    viewportWidth = 840.dp
+    viewportHeight = 1000.dp
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("search_screen").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("search_empty_state").assertIsDisplayed()
   }
 
   @Test
