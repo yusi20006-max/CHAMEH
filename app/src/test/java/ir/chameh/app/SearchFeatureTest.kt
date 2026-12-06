@@ -87,7 +87,7 @@ class SearchFeatureTest {
                 slug = "search-bahar",
                 verses = listOf(
                   VerseImportInput(position = 0, text = "بهار دلکش رسید و دل به جا نباشد"),
-                  VerseImportInput(position = 1, text = "از این پس"),
+                  VerseImportInput(position = 1, text = "بهار در دل"),
                 ),
               ),
             ),
@@ -112,7 +112,7 @@ class SearchFeatureTest {
     composeTestRule.onNodeWithTag("home_search_bar").performClick()
     awaitTag("search_query_input")
     composeTestRule.onNodeWithTag("search_query_input").performTextInput("بهار")
-    awaitTag("search_result_")
+    awaitTag("search_result_1")
     composeTestRule.onNodeWithTag("search_result_1").performClick()
     awaitTag("poem_reader_screen")
     composeTestRule.onNodeWithTag("top_bar_back_button").performClick()
@@ -167,7 +167,7 @@ class SearchFeatureTest {
     assertEquals(1, viewModel.uiState.value.results.size)
     viewModel.loadNextPage()
     val pageDeadline = System.currentTimeMillis() + 5_000L
-    while (System.currentTimeMillis() < pageDeadline && viewModel.uiState.value.isLoadingMore) {
+    while (System.currentTimeMillis() < pageDeadline && viewModel.uiState.value.results.size < 2) {
       shadowOf(Looper.getMainLooper()).idle()
       Thread.sleep(10)
     }
