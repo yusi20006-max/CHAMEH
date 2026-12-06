@@ -102,7 +102,7 @@ fun SearchScreen(
         query = uiState.query,
         onQueryChange = onQueryChange,
         onClearQuery = onClearQuery,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
       )
       when {
         uiState.isLoading && uiState.results.isEmpty() -> LibraryLoadingState(testTag = "search_loading")
