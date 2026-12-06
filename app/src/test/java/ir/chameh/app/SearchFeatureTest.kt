@@ -116,7 +116,7 @@ class SearchFeatureTest {
     composeTestRule.onNodeWithTag("search_query_input").performTextInput("بهار")
     awaitTag("search_result_1")
     composeTestRule.onNodeWithTag("search_result_1").performClick()
-    awaitTag("verse_couplet_0")
+    awaitTag("verse_free_0")
     composeTestRule.onNodeWithText("بهار دلکش رسید و دل به جا نباشد").assertIsDisplayed()
     composeTestRule.onNodeWithTag("top_bar_back_button").performClick()
     awaitTag("search_screen")
