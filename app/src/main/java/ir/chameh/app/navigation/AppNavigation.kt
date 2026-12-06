@@ -53,6 +53,10 @@ import ir.chameh.app.features.poets.PoetsRoute
 import ir.chameh.app.features.poets.PoetsScreen
 import ir.chameh.app.features.poets.PoetsUiState
 import ir.chameh.app.features.poets.PoetsViewModel
+import ir.chameh.app.features.search.SearchScreen
+import ir.chameh.app.features.search.SearchUiState
+import ir.chameh.app.features.search.SearchRoute
+import ir.chameh.app.features.search.SearchViewModel
 import ir.chameh.app.features.settings.SettingsScreen
 
 /**
@@ -60,6 +64,7 @@ import ir.chameh.app.features.settings.SettingsScreen
  */
 object ChamehRoute {
   const val HOME = "home"
+  const val SEARCH = "search"
   const val POETS = "poets"
   const val POET_ID_ARG = "poetId"
   const val POET_DETAIL = "poet/{$POET_ID_ARG}"
@@ -137,6 +142,9 @@ fun AppNavigation(
         libraryStats = stats,
         activeDownloadCount = tasks.count { it.status.isActive },
         downloadedPoetCount = downloadedPoets.size,
+        onOpenSearch = {
+          navController.navigate(ChamehRoute.SEARCH) { launchSingleTop = true }
+        },
         onOpenPoets = {
           navController.navigate(ChamehRoute.POETS) {
             launchSingleTop = true
@@ -158,6 +166,34 @@ fun AppNavigation(
           }
         },
       )
+    }
+
+    composable(route = ChamehRoute.SEARCH) {
+      if (libraryRepository != null) {
+        val searchViewModel: SearchViewModel =
+          viewModel(
+            factory = SearchViewModel.Factory(libraryRepository = libraryRepository),
+          )
+        SearchRoute(
+          viewModel = searchViewModel,
+          onOpenResult = { poemId ->
+            navController.navigate(ChamehRoute.poemReader(poemId)) {
+              launchSingleTop = true
+            }
+          },
+          onNavigateBack = { navController.popBackStack() },
+        )
+      } else {
+        SearchScreen(
+          uiState = SearchUiState(),
+          onQueryChange = {},
+          onClearQuery = {},
+          onRetry = {},
+          onLoadMore = {},
+          onOpenResult = {},
+          onNavigateBack = { navController.popBackStack() },
+        )
+      }
     }
 
     composable(route = ChamehRoute.POETS) {

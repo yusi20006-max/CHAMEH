@@ -14,6 +14,17 @@
     <string name="home_search_placeholder">جست‌وجو در شاعران و اشعار…</string>
     <string name="home_search_not_ready">جست‌وجو پس از افزودن شاعران و آثار به کتابخانه فعال خواهد شد.</string>
 
+    <!-- Offline Search -->
+    <string name="search_title">جست‌وجوی شعر</string>
+    <string name="search_placeholder">واژه یا بخشی از شعر را بنویسید…</string>
+    <string name="search_hint">در متن شعرها و عنوان آثار موجود در کتابخانهٔ آفلاین جست‌وجو کنید.</string>
+    <string name="search_empty_title">نتیجه‌ای پیدا نشد</string>
+    <string name="search_empty_body">با این عبارت در آثار موجود کتابخانه نتیجه‌ای پیدا نشد. می‌توانید عبارت دیگری را امتحان کنید.</string>
+    <string name="search_error_title">جست‌وجو انجام نشد</string>
+    <string name="search_error_body">خواندن نتایج از کتابخانهٔ محلی با مشکل روبه‌رو شد.</string>
+    <string name="search_result_context">%1$s • %2$s • بیت %3$s</string>
+    <string name="search_load_more">نمایش نتایج بیشتر</string>
+
     <string name="home_section_library">کتابخانه</string>
     <string name="home_section_poets">شاعران</string>
     <string name="home_section_downloads">دریافت‌شده‌ها</string>
