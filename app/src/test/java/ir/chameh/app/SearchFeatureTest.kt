@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
@@ -115,7 +116,8 @@ class SearchFeatureTest {
     composeTestRule.onNodeWithTag("search_query_input").performTextInput("بهار")
     awaitTag("search_result_1")
     composeTestRule.onNodeWithTag("search_result_1").performClick()
-    awaitTag("poem_reader_screen")
+    awaitTag("verse_couplet_0")
+    composeTestRule.onNodeWithText("بهار دلکش رسید و دل به جا نباشد").assertIsDisplayed()
     composeTestRule.onNodeWithTag("top_bar_back_button").performClick()
     awaitTag("search_screen")
     composeTestRule.onNodeWithTag("search_query_input").assertIsDisplayed()
