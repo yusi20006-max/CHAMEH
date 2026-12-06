@@ -34,6 +34,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -154,7 +156,8 @@ private fun SearchInput(
         BasicTextField(
           value = query,
           onValueChange = onQueryChange,
-          modifier = Modifier.fillMaxWidth().testTag("search_query_input"),
+          modifier = Modifier.fillMaxWidth().testTag("search_query_input")
+            .semantics { contentDescription = stringResource(R.string.search_placeholder) },
           singleLine = true,
           textStyle = typography.body.copy(color = colors.mainText),
         )
@@ -232,7 +235,7 @@ private fun SearchResultCard(result: SearchResult, onClick: () -> Unit) {
   val typography = ChamehTheme.typography
   Surface(
     modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp)
-      .clickable(onClick = onClick).testTag("search_result_${result.verseId}"),
+      .clickable(role = Role.Button, onClick = onClick).testTag("search_result_${result.verseId}"),
     shape = RoundedCornerShape(12.dp),
     color = colors.surface,
     border = BorderStroke(1.dp, colors.border),
