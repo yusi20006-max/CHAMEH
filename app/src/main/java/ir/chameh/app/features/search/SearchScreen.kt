@@ -133,6 +133,7 @@ private fun SearchInput(
 ) {
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
+  val searchDescription = stringResource(R.string.search_placeholder)
   Surface(
     modifier = modifier.heightIn(min = 54.dp).testTag("search_input_container"),
     shape = RoundedCornerShape(12.dp),
@@ -157,7 +158,7 @@ private fun SearchInput(
           value = query,
           onValueChange = onQueryChange,
           modifier = Modifier.fillMaxWidth().testTag("search_query_input")
-            .semantics { contentDescription = stringResource(R.string.search_placeholder) },
+            .semantics { contentDescription = searchDescription },
           singleLine = true,
           textStyle = typography.body.copy(color = colors.mainText),
         )
