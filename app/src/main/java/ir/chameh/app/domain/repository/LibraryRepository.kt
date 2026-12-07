@@ -52,6 +52,15 @@ interface LibraryRepository {
 
   suspend fun getPoemById(poemId: Long): Poem?
 
+  // ---- Bookmarks ----
+  fun observeIsBookmarked(poemId: Long): Flow<Boolean>
+
+  fun observeBookmarkedPoems(): Flow<List<Poem>>
+
+  suspend fun addBookmark(poemId: Long)
+
+  suspend fun removeBookmark(poemId: Long)
+
   // ---- Verses ----
   fun observeVersesByPoem(poemId: Long): Flow<List<Verse>>
 
