@@ -3,6 +3,7 @@ package ir.chameh.app.data.local.repository
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
 import ir.chameh.app.data.local.database.ChamehDatabase
+import ir.chameh.app.data.local.entity.BookmarkEntity
 import ir.chameh.app.data.local.entity.CollectionEntity
 import ir.chameh.app.data.local.entity.PoemEntity
 import ir.chameh.app.data.local.entity.PoetEntity
@@ -42,6 +43,7 @@ class LibraryRepositoryImpl(
   private val clock: () -> Long = { System.currentTimeMillis() },
 ) : LibraryRepository {
 
+  private val bookmarkDao = database.bookmarkDao()
   private val poetDao = database.poetDao()
   private val collectionDao = database.collectionDao()
   private val poemDao = database.poemDao()
@@ -121,6 +123,21 @@ class LibraryRepositoryImpl(
     poemDao.observeById(poemId).map { it?.toDomain() }
 
   override suspend fun getPoemById(poemId: Long): Poem? = poemDao.getById(poemId)?.toDomain()
+
+  override fun observeIsBookmarked(poemId: Long): Flow<Boolean> =
+    bookmarkDao.observeIsBookmarked(poemId)
+
+  override fun observeBookmarkedPoems(): Flow<List<Poem>> =
+    bookmarkDao.observeBookmarkedPoems().map { entities -> entities.map { it.toDomain() } }
+
+  override suspend fun addBookmark(poemId: Long) {
+    require(poemDao.getById(poemId) != null) { "Cannot bookmark a missing poem" }
+    bookmarkDao.insert(BookmarkEntity(poemId = poemId, createdAt = clock()))
+  }
+
+  override suspend fun removeBookmark(poemId: Long) {
+    bookmarkDao.deleteByPoemId(poemId)
+  }
 
   override fun observeVersesByPoem(poemId: Long): Flow<List<Verse>> =
     verseDao.observeByPoemId(poemId).map { entities -> entities.map { it.toDomain() } }
