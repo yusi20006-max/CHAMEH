@@ -30,6 +30,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -75,6 +77,7 @@ fun PoemReaderRoute(
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val isBookmarked by viewModel.isBookmarked.collectAsStateWithLifecycle()
 
   PoemReaderScreen(
     uiState = uiState,
@@ -83,6 +86,8 @@ fun PoemReaderRoute(
     onRetry = viewModel::retry,
     onNavigateBack = onNavigateBack,
     modifier = modifier,
+    isBookmarked = isBookmarked,
+    onToggleBookmark = viewModel::toggleBookmark,
   )
 }
 
@@ -98,6 +103,8 @@ fun PoemReaderScreen(
   onRetry: () -> Unit,
   onNavigateBack: () -> Unit,
   modifier: Modifier = Modifier,
+  isBookmarked: Boolean = false,
+  onToggleBookmark: () -> Unit = {},
 ) {
   val colors = ChamehTheme.colors
   val separator = stringResource(R.string.metric_separator)
@@ -140,6 +147,26 @@ fun PoemReaderScreen(
           subtitle = topBarSubtitle,
           onNavigateBack = onNavigateBack,
           actions = {
+            if (uiState is PoemReaderUiState.Content || uiState is PoemReaderUiState.Empty) {
+              IconButton(
+                onClick = onToggleBookmark,
+                modifier =
+                  Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .testTag("reader_bookmark_button"),
+              ) {
+                Icon(
+                  imageVector =
+                    if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                  contentDescription =
+                    stringResource(
+                      if (isBookmarked) R.string.cd_reader_remove_bookmark
+                      else R.string.cd_reader_add_bookmark,
+                    ),
+                  tint = if (isBookmarked) colors.primary else colors.mainText,
+                )
+              }
+            }
             if (uiState is PoemReaderUiState.Content) {
               IconButton(
                 onClick = { isFontControlsVisible = !isFontControlsVisible },
