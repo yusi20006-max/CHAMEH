@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Search
@@ -105,6 +106,7 @@ fun HomeScreen(
   onOpenCatalog: (() -> Unit)? = null,
   onOpenDownloads: (() -> Unit)? = null,
   onOpenSearch: (() -> Unit)? = null,
+  onOpenBookmarks: (() -> Unit)? = null,
 ) {
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
@@ -147,6 +149,7 @@ fun HomeScreen(
         HomeHeader(
           onOpenSettings = onOpenSettings,
           onOpenDownloads = onOpenDownloads,
+          onOpenBookmarks = onOpenBookmarks,
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -232,6 +235,7 @@ fun HomeScreen(
 private fun HomeHeader(
   onOpenSettings: () -> Unit,
   onOpenDownloads: (() -> Unit)? = null,
+  onOpenBookmarks: (() -> Unit)? = null,
 ) {
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
@@ -256,6 +260,22 @@ private fun HomeHeader(
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
+      if (onOpenBookmarks != null) {
+        IconButton(
+          onClick = onOpenBookmarks,
+          modifier =
+            Modifier
+              .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+              .testTag("home_bookmarks_button"),
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.BookmarkBorder,
+            contentDescription = stringResource(R.string.bookmarks_title),
+            tint = colors.mainText,
+          )
+        }
+      }
+
       if (onOpenDownloads != null) {
         IconButton(
           onClick = onOpenDownloads,
