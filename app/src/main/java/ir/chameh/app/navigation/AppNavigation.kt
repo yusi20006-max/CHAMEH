@@ -24,6 +24,8 @@ import ir.chameh.app.domain.repository.DownloadRepository
 import ir.chameh.app.domain.repository.GanjoorRepository
 import ir.chameh.app.domain.repository.LibraryRepository
 import ir.chameh.app.features.about.AboutScreen
+import ir.chameh.app.features.bookmarks.BookmarksRoute
+import ir.chameh.app.features.bookmarks.BookmarksViewModel
 import ir.chameh.app.features.catalog.DownloadPoetDetailRoute
 import ir.chameh.app.features.catalog.DownloadPoetDetailScreen
 import ir.chameh.app.features.catalog.DownloadPoetDetailUiState
@@ -78,6 +80,7 @@ object ChamehRoute {
   const val DOWNLOADS = "downloads"
   const val SETTINGS = "settings"
   const val ABOUT = "about"
+  const val BOOKMARKS = "bookmarks"
 
   fun poetDetail(poetId: Long): String = "poet/$poetId"
 
@@ -165,7 +168,27 @@ fun AppNavigation(
             launchSingleTop = true
           }
         },
+        onOpenBookmarks =
+          if (libraryRepository != null) {
+            { navController.navigate(ChamehRoute.BOOKMARKS) { launchSingleTop = true } }
+          } else {
+            null
+          },
       )
+    }
+
+    composable(route = ChamehRoute.BOOKMARKS) {
+      if (libraryRepository != null) {
+        val bookmarksViewModel: BookmarksViewModel =
+          viewModel { BookmarksViewModel(libraryRepository) }
+        BookmarksRoute(
+          viewModel = bookmarksViewModel,
+          onOpenPoem = { poemId ->
+            navController.navigate(ChamehRoute.poemReader(poemId)) { launchSingleTop = true }
+          },
+          onNavigateBack = { navController.popBackStack() },
+        )
+      }
     }
 
     composable(route = ChamehRoute.SEARCH) {
