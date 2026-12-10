@@ -36,6 +36,9 @@ class PoemReaderViewModel(
       .catch { emit(false) }
       .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+  private val _bookmarkFailed = MutableStateFlow(false)
+  val bookmarkFailed: StateFlow<Boolean> = _bookmarkFailed.asStateFlow()
+
   private var observeJob: Job? = null
   private var bookmarkJob: Job? = null
   private var cachedCollection: Collection? = null
@@ -64,8 +67,13 @@ class PoemReaderViewModel(
           throw cancellation
         } catch (_: Exception) {
           // The stored state is unchanged, so isBookmarked keeps reflecting the database.
+          _bookmarkFailed.value = true
         }
       }
+  }
+
+  fun consumeBookmarkFailure() {
+    _bookmarkFailed.value = false
   }
 
   private fun load() {

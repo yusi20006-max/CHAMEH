@@ -135,6 +135,7 @@
     <string name="poem_reader_not_found_body">این شعر در کتابخانهٔ محلی یافت نشد یا ممکن است حذف شده باشد.</string>
     <string name="poem_reader_error_title">خطا در بارگذاری شعر</string>
     <string name="poem_reader_error_body">خواندن متن شعر از پایگاه دادهٔ محلی با مشکل روبه‌رو شد.</string>
+    <string name="bookmark_save_failed">ذخیره‌سازی انجام نشد. دوباره تلاش کنید.</string>
     <string name="cd_reader_add_bookmark">ذخیرهٔ شعر</string>
     <string name="cd_reader_remove_bookmark">حذف شعر از ذخیره‌ها</string>
     <string name="bookmarks_title">شعرهای ذخیره‌شده</string>
