@@ -17,10 +17,10 @@ import ir.chameh.app.domain.model.Collection
 import ir.chameh.app.domain.model.Poem
 import ir.chameh.app.domain.model.Poet
 import kotlinx.coroutines.runBlocking
-import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -30,14 +30,24 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class BookmarksNavigationTest {
 
-  @get:Rule val composeTestRule = createComposeRule()
+  private val composeTestRule = createComposeRule()
 
   private lateinit var database: ChamehDatabase
   private lateinit var repository: LibraryRepositoryImpl
   private var poemId = 0L
 
-  @Before
-  fun setUp() {
+  // The database rule is the outer rule, so Room is closed only after the Compose tree is gone.
+  private val databaseRule =
+    object : ExternalResource() {
+      override fun before() = setUp()
+
+      override fun after() = database.close()
+    }
+
+  @get:Rule
+  val ruleChain: RuleChain = RuleChain.outerRule(databaseRule).around(composeTestRule)
+
+  private fun setUp() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     database = DatabaseModule.createInMemoryDatabase(context)
     repository = LibraryRepositoryImpl(database = database, clock = { 1_700_000_000_000L })
@@ -54,11 +64,6 @@ class BookmarksNavigationTest {
         )
       repository.addBookmark(poemId)
     }
-  }
-
-  @After
-  fun tearDown() {
-    database.close()
   }
 
   private fun awaitTag(tag: String, timeoutMillis: Long = 10_000L) {
