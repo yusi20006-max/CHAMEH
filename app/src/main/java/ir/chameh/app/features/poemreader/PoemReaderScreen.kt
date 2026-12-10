@@ -37,11 +37,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,6 +82,7 @@ fun PoemReaderRoute(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val isBookmarked by viewModel.isBookmarked.collectAsStateWithLifecycle()
+  val bookmarkFailed by viewModel.bookmarkFailed.collectAsStateWithLifecycle()
 
   PoemReaderScreen(
     uiState = uiState,
@@ -88,6 +93,8 @@ fun PoemReaderRoute(
     modifier = modifier,
     isBookmarked = isBookmarked,
     onToggleBookmark = viewModel::toggleBookmark,
+    bookmarkFailed = bookmarkFailed,
+    onBookmarkFailureShown = viewModel::consumeBookmarkFailure,
   )
 }
 
@@ -105,8 +112,18 @@ fun PoemReaderScreen(
   modifier: Modifier = Modifier,
   isBookmarked: Boolean = false,
   onToggleBookmark: () -> Unit = {},
+  bookmarkFailed: Boolean = false,
+  onBookmarkFailureShown: () -> Unit = {},
 ) {
   val colors = ChamehTheme.colors
+  val snackbarHostState = remember { SnackbarHostState() }
+  val bookmarkFailureMessage = stringResource(R.string.bookmark_save_failed)
+  LaunchedEffect(bookmarkFailed) {
+    if (bookmarkFailed) {
+      snackbarHostState.showSnackbar(bookmarkFailureMessage)
+      onBookmarkFailureShown()
+    }
+  }
   val separator = stringResource(R.string.metric_separator)
   var isFontControlsVisible by rememberSaveable { mutableStateOf(false) }
 
@@ -140,6 +157,7 @@ fun PoemReaderScreen(
     modifier = modifier.fillMaxSize().testTag("poem_reader_screen"),
     containerColor = colors.background,
     contentWindowInsets = WindowInsets.safeDrawing,
+    snackbarHost = { SnackbarHost(snackbarHostState) },
     topBar = {
       Column(modifier = Modifier.fillMaxWidth()) {
         AppTopBar(
