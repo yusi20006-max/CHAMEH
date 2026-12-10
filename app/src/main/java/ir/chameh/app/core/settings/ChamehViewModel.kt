@@ -36,6 +36,18 @@ class ChamehViewModel(
     }
   }
 
+  fun selectLineSpacing(lineSpacing: LineSpacing) {
+    viewModelScope.launch { settingsRepository.setLineSpacing(lineSpacing) }
+  }
+
+  fun selectVerseSpacing(verseSpacing: VerseSpacing) {
+    viewModelScope.launch { settingsRepository.setVerseSpacing(verseSpacing) }
+  }
+
+  fun setShowVerseNumbers(show: Boolean) {
+    viewModelScope.launch { settingsRepository.setShowVerseNumbers(show) }
+  }
+
   class Factory(
     private val settingsRepository: SettingsRepository,
   ) : ViewModelProvider.Factory {
