@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Stage 5B (Issue #7, PR #22): poem bookmarks. Room schema version 4 with `bookmarks` table (`MIGRATION_3_4`, exported `4.json`), idempotent add/remove repository operations, bookmark toggle in the poem reader, and a saved-poems screen (poet and collection context, empty and error states) reachable from the home screen. Bookmarks are removed together with their poem when a downloaded poet or collection is deleted. Covered by repository, migration 3 to 4, and screen UI tests.
+
 ### Fixed
 - Complete Stage 4.1 stabilization in merged PR #1 (`3c434003c1e4bc99465cd82bbbcf14750deaac51`); this is not a published `0.4.1` release and the app version metadata remains `0.4.0` / versionCode `4`.
 - Generate an ephemeral debug keystore in GitHub Actions so Debug builds do not depend on a developer-local signing file.

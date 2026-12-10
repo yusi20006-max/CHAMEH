@@ -9,10 +9,13 @@ import ir.chameh.app.domain.repository.LibraryRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -27,7 +30,14 @@ class PoemReaderViewModel(
   private val _uiState = MutableStateFlow<PoemReaderUiState>(PoemReaderUiState.Loading)
   val uiState: StateFlow<PoemReaderUiState> = _uiState.asStateFlow()
 
+  val isBookmarked: StateFlow<Boolean> =
+    libraryRepository
+      .observeIsBookmarked(poemId)
+      .catch { emit(false) }
+      .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
   private var observeJob: Job? = null
+  private var bookmarkJob: Job? = null
   private var cachedCollection: Collection? = null
   private var cachedPoet: Poet? = null
 
@@ -37,6 +47,25 @@ class PoemReaderViewModel(
 
   fun retry() {
     load()
+  }
+
+  /** Toggles the saved state; taps are ignored while a previous write is still running. */
+  fun toggleBookmark() {
+    if (bookmarkJob?.isActive == true) return
+    bookmarkJob =
+      viewModelScope.launch {
+        try {
+          if (libraryRepository.observeIsBookmarked(poemId).first()) {
+            libraryRepository.removeBookmark(poemId)
+          } else {
+            libraryRepository.addBookmark(poemId)
+          }
+        } catch (cancellation: CancellationException) {
+          throw cancellation
+        } catch (_: Exception) {
+          // The stored state is unchanged, so isBookmarked keeps reflecting the database.
+        }
+      }
   }
 
   private fun load() {
