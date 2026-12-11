@@ -11,6 +11,8 @@ import androidx.navigation.compose.rememberNavController
 import ir.chameh.app.core.settings.AppVersionInfo
 import ir.chameh.app.core.settings.ChamehViewModel
 import ir.chameh.app.core.settings.PoetryFontSize
+import ir.chameh.app.core.settings.ReadingLayout
+import ir.chameh.app.core.settings.ReadingLayoutActions
 import ir.chameh.app.core.settings.SettingsRepository
 import ir.chameh.app.core.ui.theme.ChamehTheme
 import ir.chameh.app.core.ui.theme.ThemeMode
@@ -44,6 +46,18 @@ fun ChamehApp(
     onSelectTheme = viewModel::selectTheme,
     poetryFontSize = settings.poetryFontSize,
     onSelectPoetryFontSize = viewModel::selectPoetryFontSize,
+    readingLayout =
+      ReadingLayout(
+        lineSpacing = settings.lineSpacing,
+        verseSpacing = settings.verseSpacing,
+        showVerseNumbers = settings.showVerseNumbers,
+      ),
+    readingLayoutActions =
+      ReadingLayoutActions(
+        onSelectLineSpacing = viewModel::selectLineSpacing,
+        onSelectVerseSpacing = viewModel::selectVerseSpacing,
+        onSetShowVerseNumbers = viewModel::setShowVerseNumbers,
+      ),
     libraryRepository = libraryRepository,
     ganjoorRepository = ganjoorRepository,
     downloadRepository = downloadRepository,
@@ -69,6 +83,8 @@ fun ChamehAppContent(
   downloadRepository: DownloadRepository? = null,
   poetryFontSize: PoetryFontSize = PoetryFontSize.DEFAULT,
   onSelectPoetryFontSize: (PoetryFontSize) -> Unit = {},
+  readingLayout: ReadingLayout = ReadingLayout(),
+  readingLayoutActions: ReadingLayoutActions = ReadingLayoutActions(),
   startDestination: String = ChamehRoute.HOME,
 ) {
   ChamehTheme(themeMode = selectedTheme) {
@@ -83,6 +99,8 @@ fun ChamehAppContent(
       downloadRepository = downloadRepository,
       poetryFontSize = poetryFontSize,
       onSelectPoetryFontSize = onSelectPoetryFontSize,
+      readingLayout = readingLayout,
+      readingLayoutActions = readingLayoutActions,
       startDestination = startDestination,
     )
   }

@@ -18,6 +18,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ir.chameh.app.core.settings.AppVersionInfo
 import ir.chameh.app.core.settings.PoetryFontSize
+import ir.chameh.app.core.settings.ReadingLayout
+import ir.chameh.app.core.settings.ReadingLayoutActions
 import ir.chameh.app.core.ui.theme.ThemeMode
 import ir.chameh.app.domain.model.LibraryStats
 import ir.chameh.app.domain.repository.DownloadRepository
@@ -111,6 +113,8 @@ fun AppNavigation(
   downloadRepository: DownloadRepository? = null,
   poetryFontSize: PoetryFontSize = PoetryFontSize.DEFAULT,
   onSelectPoetryFontSize: (PoetryFontSize) -> Unit = {},
+  readingLayout: ReadingLayout = ReadingLayout(),
+  readingLayoutActions: ReadingLayoutActions = ReadingLayoutActions(),
   startDestination: String = ChamehRoute.HOME,
 ) {
   NavHost(
@@ -332,6 +336,8 @@ fun AppNavigation(
           fontSize = poetryFontSize,
           onSelectFontSize = onSelectPoetryFontSize,
           onNavigateBack = { navController.popBackStack() },
+          readingLayout = readingLayout,
+          readingLayoutActions = readingLayoutActions,
         )
       } else {
         PoemReaderScreen(

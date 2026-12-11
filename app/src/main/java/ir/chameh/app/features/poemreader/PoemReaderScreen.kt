@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -40,6 +42,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,13 +60,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.chameh.app.R
 import ir.chameh.app.components.AppTopBar
 import ir.chameh.app.components.LibraryEmptyState
 import ir.chameh.app.components.LibraryErrorState
 import ir.chameh.app.components.LibraryLoadingState
+import ir.chameh.app.core.settings.LineSpacing
 import ir.chameh.app.core.settings.PoetryFontSize
+import ir.chameh.app.core.settings.ReadingLayout
+import ir.chameh.app.core.settings.ReadingLayoutActions
+import ir.chameh.app.core.settings.VerseSpacing
+import ir.chameh.app.core.settings.labelResId
 import ir.chameh.app.core.ui.theme.ChamehTheme
 import ir.chameh.app.domain.model.Verse
 
@@ -79,6 +88,8 @@ fun PoemReaderRoute(
   onSelectFontSize: (PoetryFontSize) -> Unit,
   onNavigateBack: () -> Unit,
   modifier: Modifier = Modifier,
+  readingLayout: ReadingLayout = ReadingLayout(),
+  readingLayoutActions: ReadingLayoutActions = ReadingLayoutActions(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val isBookmarked by viewModel.isBookmarked.collectAsStateWithLifecycle()
@@ -95,6 +106,8 @@ fun PoemReaderRoute(
     onToggleBookmark = viewModel::toggleBookmark,
     bookmarkFailed = bookmarkFailed,
     onBookmarkFailureShown = viewModel::consumeBookmarkFailure,
+    readingLayout = readingLayout,
+    readingLayoutActions = readingLayoutActions,
   )
 }
 
@@ -114,6 +127,8 @@ fun PoemReaderScreen(
   onToggleBookmark: () -> Unit = {},
   bookmarkFailed: Boolean = false,
   onBookmarkFailureShown: () -> Unit = {},
+  readingLayout: ReadingLayout = ReadingLayout(),
+  readingLayoutActions: ReadingLayoutActions = ReadingLayoutActions(),
 ) {
   val colors = ChamehTheme.colors
   val snackbarHostState = remember { SnackbarHostState() }
@@ -208,10 +223,16 @@ fun PoemReaderScreen(
           enter = expandVertically() + fadeIn(),
           exit = shrinkVertically() + fadeOut(),
         ) {
-          ReaderFontSizeBar(
-            selectedSize = fontSize,
-            onSelectSize = onSelectFontSize,
-          )
+          Column(modifier = Modifier.fillMaxWidth()) {
+            ReaderFontSizeBar(
+              selectedSize = fontSize,
+              onSelectSize = onSelectFontSize,
+            )
+            ReaderLayoutPanel(
+              layout = readingLayout,
+              actions = readingLayoutActions,
+            )
+          }
         }
       }
     },
@@ -262,6 +283,139 @@ fun PoemReaderScreen(
           PoemReaderContent(
             state = uiState,
             fontSize = fontSize,
+            layout = readingLayout,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ReaderLayoutPanel(
+  layout: ReadingLayout,
+  actions: ReadingLayoutActions,
+) {
+  val colors = ChamehTheme.colors
+  val typography = ChamehTheme.typography
+
+  Column(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .background(colors.surface)
+        .testTag("reader_layout_panel"),
+  ) {
+    Box(
+      modifier = Modifier.fillMaxWidth(),
+      contentAlignment = Alignment.Center,
+    ) {
+      Column(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .widthIn(max = 640.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+      ) {
+        ReaderOptionRow(
+          title = R.string.reader_line_spacing_title,
+          options = LineSpacing.entries,
+          selected = layout.lineSpacing,
+          labelRes = { it.labelResId() },
+          tag = { "line_spacing_option_${it.id}" },
+          onSelect = actions.onSelectLineSpacing,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        ReaderOptionRow(
+          title = R.string.reader_verse_spacing_title,
+          options = VerseSpacing.entries,
+          selected = layout.verseSpacing,
+          labelRes = { it.labelResId() },
+          tag = { "verse_spacing_option_${it.id}" },
+          onSelect = actions.onSelectVerseSpacing,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .toggleable(
+                value = layout.showVerseNumbers,
+                role = Role.Switch,
+                onValueChange = actions.onSetShowVerseNumbers,
+              )
+              .testTag("verse_numbers_toggle"),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Text(
+            text = stringResource(R.string.reader_verse_numbers_title),
+            style = typography.label,
+            color = colors.mainText,
+          )
+          Switch(checked = layout.showVerseNumbers, onCheckedChange = null)
+        }
+      }
+    }
+    HorizontalDivider(thickness = 1.dp, color = colors.divider)
+  }
+}
+
+@Composable
+private fun <T> ReaderOptionRow(
+  title: Int,
+  options: List<T>,
+  selected: T,
+  labelRes: (T) -> Int,
+  tag: (T) -> String,
+  onSelect: (T) -> Unit,
+) {
+  val colors = ChamehTheme.colors
+  val typography = ChamehTheme.typography
+
+  Text(
+    text = stringResource(title),
+    style = typography.labelSmall,
+    color = colors.secondaryText,
+  )
+  Spacer(modifier = Modifier.height(8.dp))
+  Row(
+    modifier = Modifier.fillMaxWidth().selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    options.forEach { option ->
+      val isSelected = option == selected
+      val shape = RoundedCornerShape(10.dp)
+      Surface(
+        modifier =
+          Modifier
+            .weight(1f)
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .selectable(
+              selected = isSelected,
+              role = Role.RadioButton,
+              onClick = { onSelect(option) },
+            )
+            .testTag(tag(option)),
+        shape = shape,
+        color = if (isSelected) colors.selectedState else colors.background,
+        border =
+          BorderStroke(
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) colors.primary else colors.border,
+          ),
+      ) {
+        Box(
+          modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = stringResource(labelRes(option)),
+            style = typography.label,
+            color = if (isSelected) colors.onSelectedState else colors.mainText,
+            maxLines = 1,
           )
         }
       }
@@ -352,6 +506,7 @@ private fun ReaderFontSizeBar(
 private fun PoemReaderContent(
   state: PoemReaderUiState.Content,
   fontSize: PoetryFontSize,
+  layout: ReadingLayout,
 ) {
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
@@ -360,7 +515,7 @@ private fun PoemReaderContent(
   val poetryStyle =
     typography.poetryText.copy(
       fontSize = fontSize.fontSize,
-      lineHeight = fontSize.lineHeight,
+      lineHeight = fontSize.lineHeight * layout.lineSpacing.multiplier,
     )
 
   val subtitleLine =
@@ -417,17 +572,35 @@ private fun PoemReaderContent(
           if (verse.isTwoHemistichCouplet()) "classical_couplet" else "free_verse"
         },
       ) { verse ->
-        if (verse.isTwoHemistichCouplet()) {
-          ClassicalCoupletItem(
-            verse = verse,
-            poetryStyle = poetryStyle,
-            useTwoColumns = useTwoColumnCouplet,
-          )
-        } else {
-          FreeFormVerseItem(
-            verse = verse,
-            poetryStyle = poetryStyle,
-          )
+        val gapScale = layout.verseSpacing.multiplier
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.Top,
+        ) {
+          if (layout.showVerseNumbers) {
+            Text(
+              text = String.format(Locale("fa"), "%d", verse.position + 1),
+              style = typography.labelSmall,
+              color = colors.secondaryText,
+              modifier = Modifier.width(32.dp).testTag("verse_number_${verse.position}"),
+            )
+          }
+          Box(modifier = Modifier.weight(1f)) {
+            if (verse.isTwoHemistichCouplet()) {
+              ClassicalCoupletItem(
+                verse = verse,
+                poetryStyle = poetryStyle,
+                useTwoColumns = useTwoColumnCouplet,
+                gapScale = gapScale,
+              )
+            } else {
+              FreeFormVerseItem(
+                verse = verse,
+                poetryStyle = poetryStyle,
+                gapScale = gapScale,
+              )
+            }
+          }
         }
       }
 
@@ -446,6 +619,7 @@ private fun ClassicalCoupletItem(
   verse: Verse,
   poetryStyle: TextStyle,
   useTwoColumns: Boolean,
+  gapScale: Float = 1f,
 ) {
   val colors = ChamehTheme.colors
   val first = verse.firstHemistich.orEmpty()
@@ -456,7 +630,7 @@ private fun ClassicalCoupletItem(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(bottom = 20.dp)
+          .padding(bottom = (20 * gapScale).dp)
           .testTag("verse_couplet_${verse.position}"),
       horizontalArrangement = Arrangement.spacedBy(28.dp),
       verticalAlignment = Alignment.Top,
@@ -481,7 +655,7 @@ private fun ClassicalCoupletItem(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(bottom = 22.dp)
+          .padding(bottom = (22 * gapScale).dp)
           .testTag("verse_couplet_${verse.position}"),
     ) {
       Text(
@@ -515,6 +689,7 @@ private fun ClassicalCoupletItem(
 private fun FreeFormVerseItem(
   verse: Verse,
   poetryStyle: TextStyle,
+  gapScale: Float = 1f,
 ) {
   val colors = ChamehTheme.colors
 
@@ -526,7 +701,7 @@ private fun FreeFormVerseItem(
     modifier =
       Modifier
         .fillMaxWidth()
-        .padding(bottom = 12.dp)
+        .padding(bottom = (12 * gapScale).dp)
         .testTag("verse_free_${verse.position}"),
   )
 }

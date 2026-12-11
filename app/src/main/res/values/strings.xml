@@ -143,6 +143,14 @@
     <string name="bookmarks_empty_body">از صفحهٔ شعر، شعرهای دلخواه را ذخیره کنید.</string>
     <string name="bookmarks_error_title">خطا در بارگذاری ذخیره‌ها</string>
     <string name="bookmarks_error_body">خواندن پایگاه دادهٔ محلی با مشکل روبه‌رو شد.</string>
+    <string name="reader_line_spacing_title">فاصلهٔ خطوط</string>
+    <string name="reader_line_spacing_compact">فشرده</string>
+    <string name="reader_line_spacing_relaxed">باز</string>
+    <string name="reader_verse_spacing_title">فاصلهٔ بیت‌ها</string>
+    <string name="reader_verse_spacing_tight">کم</string>
+    <string name="reader_verse_spacing_wide">زیاد</string>
+    <string name="reader_spacing_normal">معمولی</string>
+    <string name="reader_verse_numbers_title">نمایش شمارهٔ بیت‌ها</string>
     <string name="reader_font_size_title">اندازهٔ قلم شعر</string>
     <string name="reader_font_size_small">کوچک</string>
     <string name="reader_font_size_medium">متوسط</string>
