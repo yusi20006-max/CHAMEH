@@ -76,9 +76,10 @@ class ReadingLayoutThemesAndFontScaleTest {
         val numberWidth =
           composeTestRule.onNodeWithTag("verse_number_0").getUnclippedBoundsInRoot().width.value
         assertTrue(
-          "number column too narrow for $mode at font scale $scale: $numberWidth dp",
-          // 32dp minimum; allow for pixel rounding at fractional densities.
-          numberWidth >= 31.5f,
+          "number text too narrow for $mode at font scale $scale: $numberWidth dp (expected >= 28)",
+          // The column is at least 32dp wide, but the tagged text node sits inside the 4dp end
+          // padding, so its own width is at least 28dp.
+          numberWidth >= 27.5f,
         )
       }
     }
