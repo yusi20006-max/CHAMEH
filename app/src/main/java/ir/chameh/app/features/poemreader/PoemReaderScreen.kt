@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -582,7 +581,11 @@ private fun PoemReaderContent(
               text = String.format(Locale("fa"), "%d", verse.position + 1),
               style = typography.labelSmall,
               color = colors.secondaryText,
-              modifier = Modifier.width(32.dp).testTag("verse_number_${verse.position}"),
+              modifier =
+                Modifier
+                  .widthIn(min = 32.dp)
+                  .padding(end = 4.dp)
+                  .testTag("verse_number_${verse.position}"),
             )
           }
           Box(modifier = Modifier.weight(1f)) {
