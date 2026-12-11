@@ -66,14 +66,15 @@ download_tasks (صف و سابقهٔ مستقل کارهای دریافت)
 
 ## ۴. استراتژی Migration، Schema و تزریق وابستگی (DI)
 
-- **Schema Export:** گزینهٔ `exportSchema = true` فعال است و فایل‌های اسکیما `app/schemas/.../1.json` و `2.json` تولید شده‌اند. پوشهٔ `schemas` تنها در `debug` assets برای اجرای `MigrationTestHelper` متصل است تا حجم APK نهایی افزایش نیابد.
+- **Schema Export:** گزینهٔ `exportSchema = true` فعال است و فایل‌های اسکیما `app/schemas/.../1.json` تا `4.json` تولید شده‌اند. پوشهٔ `schemas` تنها در `debug` assets برای اجرای `MigrationTestHelper` متصل است تا حجم APK نهایی افزایش نیابد.
 - **Migration رسمی `1 -> 2`:** `ChamehDatabase.MIGRATION_1_2` جدول `download_tasks` و سه ایندکس آن را ایجاد می‌کند و تمام داده‌های نسخهٔ ۱ را بدون تغییر حفظ می‌کند. استفاده از `fallbackToDestructiveMigration` در کد Production ممنوع است.
 - **تزریق وابستگی (DI):** از Singletonهای تنبل (`lazy`) در `ChamehApplication` (`database`, `libraryRepository`, `ganjoorRepository`, `downloadTaskExecutor`, `downloadRepository`) و تزریق سازنده بدون سربار Hilt استفاده می‌شود.
 
 ---
 
-## ۵. وضعیت عملکرد و محدودیت‌های فعلی (`v0.4.0`)
+## ۵. وضعیت عملکرد و محدودیت‌های فعلی (`0.5.0`)
 
 - پایگاه داده پس از نصب تازه کاملاً خالی است و هیچ دیتای ساختگی ندارد؛ محتوای واقعی با انتخاب کاربر از طریق `GanjoorImportPipeline` و `LibraryRepository.importPoetBundle` (`VERSE_BATCH_SIZE = 500` درون `withTransaction`) وارد می‌شود.
-- **باقیمانده برای مرحلهٔ ۵:** جدول مجازی جست‌وجوی تمام‌متن (FTS4/FTS5) و Migration نسخهٔ `2 -> 3`، نشانه‌گذاری و جست‌وجوی واقعی آفلاین.
+- **نسخهٔ ۳:** جدول مجازی جست‌وجوی تمام‌متن (FTS4) با Migration `2 -> 3` (تصمیم در `docs/PERSIAN_FTS_DECISION.md`).
+- **نسخهٔ ۴:** جدول `bookmarks` (کلید خارجی `poem_id -> poems(id)` با `CASCADE`، یکتا روی `poem_id`) با `MIGRATION_3_4` و تست Migration. حذف شاعر یا مجموعهٔ دریافت‌شده، نشانه‌های اشعار آن را هم حذف می‌کند.
 

@@ -24,7 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Align README with implemented v0.4.0 functionality and correct the documented download/import safety limits.
 
 ### Planned
-- Stage 5: Full-text offline Persian search (FTS + tested `2 -> 3` migration), poem bookmarks, and extended reading preferences.
+- Stage 6: performance, accessibility, security/privacy review, real-device testing and the signed `v1.0.0` release.
+
+## [0.5.0] - Search, Bookmarks & Reading Settings
+
+Version metadata only (`versionName = 0.5.0`, `versionCode = 5`); no GitHub Release or tag has been published yet. The entries above under "Unreleased" for Stage 5B and 5C belong to this version, together with offline Persian full-text search (Stage 5A, FTS4, migration `2 -> 3`) and its search screen.
 
 ## [0.4.0] - Ganjoor Content Import & Offline Downloads
 
