@@ -18,7 +18,9 @@ ir.chameh.app/
 │   ├── PersianFormatters.kt    # ارقام فارسی، قالب سال تولد/وفات، اعتبارسنجی URL تصویر
 │   └── ThemeSelector.kt        # انتخاب‌گر چهار تم ثابت
 ├── core/settings/
-│   ├── AppSettings.kt          # وضعیت تم + اندازهٔ قلم شعر
+│   ├── AppSettings.kt          # وضعیت تم + تنظیمات مطالعه (قلم، فاصلهٔ خطوط و بیت‌ها، شماره‌ی بیت‌ها)
+│   ├── ReadingPreferences.kt   # پیش‌تنظیم‌های LineSpacing و VerseSpacing
+│   ├── ReadingLayout.kt        # مدل و کنشِ چیدمان مطالعه برای شعرخوان
 │   ├── PoetryFontSize.kt       # چهار سطح اندازهٔ قلم شعرخوان (کوچک، متوسط، بزرگ، خیلی بزرگ)
 │   ├── SettingsRepository.kt   # ذخیره‌سازی دائمی با DataStore Preferences
 │   └── ChamehViewModel.kt      # نگهداری State تنظیمات در سطح اپلیکیشن
@@ -60,6 +62,8 @@ ir.chameh.app/
 مسیرها در `ChamehRoute`:
 
 - `home` → صفحهٔ اصلی (`HomeScreen`)
+- `search` → جست‌وجوی تمام‌متن آفلاین
+- `bookmarks` → شعرهای ذخیره‌شده (`BookmarksRoute`)
 - `poets` → فهرست شاعران آفلاین (`PoetsRoute`)
 - `poet/{poetId}` → صفحهٔ اختصاصی شاعر آفلاین (`PoetDetailRoute`)
 - `collection/{collectionId}` → فهرست اشعار مجموعه (`CollectionPoemsRoute`)
