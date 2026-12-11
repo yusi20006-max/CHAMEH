@@ -77,7 +77,8 @@ class ReadingLayoutThemesAndFontScaleTest {
           composeTestRule.onNodeWithTag("verse_number_0").getUnclippedBoundsInRoot().width.value
         assertTrue(
           "number column too narrow for $mode at font scale $scale: $numberWidth dp",
-          numberWidth >= 32f,
+          // 32dp minimum; allow for pixel rounding at fractional densities.
+          numberWidth >= 31.5f,
         )
       }
     }
