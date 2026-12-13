@@ -34,6 +34,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ir.chameh.app.R
 import ir.chameh.app.components.AppTopBar
@@ -87,6 +89,7 @@ fun SettingsScreen(
         // Section 1: Appearance / Theme
         Text(
           text = stringResource(R.string.settings_section_appearance),
+          modifier = Modifier.semantics { heading() },
           style = typography.label,
           color = colors.accent,
         )
@@ -126,6 +129,7 @@ fun SettingsScreen(
         // Section 2: About Chameh
         Text(
           text = stringResource(R.string.settings_section_about),
+          modifier = Modifier.semantics { heading() },
           style = typography.label,
           color = colors.accent,
         )

@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -108,6 +110,7 @@ fun AboutScreen(
 
         Text(
           text = stringResource(R.string.about_principles_title),
+          modifier = Modifier.semantics { heading() },
           style = typography.label,
           color = colors.accent,
         )
@@ -175,6 +178,7 @@ fun AboutScreen(
 
         Text(
           text = stringResource(R.string.about_version_title),
+          modifier = Modifier.semantics { heading() },
           style = typography.label,
           color = colors.accent,
         )
