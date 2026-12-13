@@ -43,6 +43,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -195,6 +197,7 @@ private fun PoetDetailContent(
         Spacer(modifier = Modifier.height(18.dp))
         Text(
           text = stringResource(R.string.poet_detail_collections_section),
+          modifier = Modifier.semantics { heading() },
           style = typography.label,
           color = colors.accent,
         )
@@ -348,6 +351,7 @@ private fun PoetBioSection(bio: String) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
       Text(
         text = stringResource(R.string.poet_detail_bio_section),
+        modifier = Modifier.semantics { heading() },
         style = typography.label,
         color = colors.accent,
       )
