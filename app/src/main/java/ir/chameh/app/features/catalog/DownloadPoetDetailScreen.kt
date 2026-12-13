@@ -54,6 +54,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -265,6 +267,7 @@ private fun DownloadPoetDetailContent(
           Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
               text = stringResource(R.string.poet_detail_bio_section),
+              modifier = Modifier.semantics { heading() },
               style = typography.label,
               color = colors.accent,
             )
@@ -323,6 +326,7 @@ private fun DownloadPoetDetailContent(
         ) {
           Text(
             text = stringResource(R.string.download_poet_collections_header),
+            modifier = Modifier.semantics { heading() },
             style = typography.label,
             color = colors.accent,
           )
