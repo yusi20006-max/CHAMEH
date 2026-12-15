@@ -53,6 +53,22 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew --no-daemon lintDebug
 
+      # Compiles the release variant with R8. Ephemeral key, discarded with the runner.
+      - name: Build release with R8 (ephemeral CI key)
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/ci-release.jks
+          STORE_PASSWORD: ci-release-check
+          KEY_PASSWORD: ci-release-check
+        run: |
+          keytool -genkeypair \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$STORE_PASSWORD" \
+            -alias upload \
+            -keypass "$KEY_PASSWORD" \
+            -keyalg RSA -keysize 2048 -validity 30 \
+            -dname "CN=CI Release Check,O=CI,C=US"
+          ./gradlew --no-daemon assembleRelease
+
       - name: Upload unit test reports
         if: always()
         uses: actions/upload-artifact@v4
