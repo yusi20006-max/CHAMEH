@@ -1,0 +1,123 @@
+package ir.chameh.app
+
+import android.content.Context
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import ir.chameh.app.data.local.database.ChamehDatabase
+import ir.chameh.app.data.local.repository.LibraryRepositoryImpl
+import ir.chameh.app.domain.model.Collection
+import ir.chameh.app.domain.model.Poem
+import ir.chameh.app.domain.model.Poet
+import ir.chameh.app.domain.model.SearchRequest
+import ir.chameh.app.domain.model.Verse
+import ir.chameh.app.domain.text.PersianTextNormalizer
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Runs against the emulator's real SQLite and a real on-disk Room file (not Robolectric): data must
+ * survive closing and reopening the database, and Persian full-text search must work there.
+ */
+@RunWith(AndroidJUnit4::class)
+class DeviceDatabaseInstrumentedTest {
+
+  private val context: Context = ApplicationProvider.getApplicationContext()
+  private val dbName = "chameh-device-test.db"
+
+  private val triggerCallback =
+    object : RoomDatabase.Callback() {
+      override fun onCreate(db: SupportSQLiteDatabase) {
+        ChamehDatabase.installVerseSearchTriggers(db)
+      }
+
+      override fun onOpen(db: SupportSQLiteDatabase) {
+        db.execSQL("PRAGMA foreign_keys = ON")
+      }
+    }
+
+  private fun open(): ChamehDatabase =
+    Room.databaseBuilder(context, ChamehDatabase::class.java, dbName)
+      .addMigrations(*ChamehDatabase.MIGRATIONS)
+      .addCallback(triggerCallback)
+      .build()
+
+  @Before
+  fun setUp() {
+    context.deleteDatabase(dbName)
+  }
+
+  @After
+  fun tearDown() {
+    context.deleteDatabase(dbName)
+  }
+
+  private suspend fun seed(repository: LibraryRepositoryImpl, verseText: String): Long {
+    val poetId =
+      repository.insertPoet(Poet(name = "حافظ", normalizedName = PersianTextNormalizer.normalize("حافظ"), slug = "dev-poet", sortOrder = 1))
+    val collectionId =
+      repository.insertCollection(
+        Collection(poetId = poetId, title = "غزلیات", normalizedTitle = PersianTextNormalizer.normalize("غزلیات"), sortOrder = 1, slug = "dev-col"),
+      )
+    val poemId =
+      repository.insertPoem(
+        Poem(collectionId = collectionId, title = "غزل ۱", normalizedTitle = PersianTextNormalizer.normalize("غزل ۱"), sortOrder = 1, slug = "dev-poem"),
+      )
+    repository.insertVerses(
+      listOf(
+        Verse(
+          poemId = poemId,
+          position = 0,
+          text = verseText,
+          normalizedText = PersianTextNormalizer.normalizeVerseText(verseText),
+        ),
+      ),
+    )
+    return poemId
+  }
+
+  @Test
+  fun bookmarkAndPoemSurviveClosingAndReopeningTheDatabaseFile() = runBlocking {
+    val first = open()
+    val poemId = seed(LibraryRepositoryImpl(first), "دل می‌رود از دستم صاحبدلان خدارا")
+    LibraryRepositoryImpl(first).addBookmark(poemId)
+    first.close()
+
+    val second = open()
+    try {
+      val repository = LibraryRepositoryImpl(second)
+      assertTrue(repository.observeIsBookmarked(poemId).first())
+      assertEquals(listOf(poemId), repository.observeBookmarkedPoems().first().map { it.id })
+      assertEquals(1, repository.observeVerseCount().first())
+    } finally {
+      second.close()
+    }
+  }
+
+  @Test
+  fun persianSearchFindsAVerseAcrossArabicAndPersianLetterForms() = runBlocking {
+    val db = open()
+    try {
+      val repository = LibraryRepositoryImpl(db)
+      val poemId = seed(repository, "ای نسیم سحر آرامگاه یار کجاست")
+      // Query typed with Arabic yeh and kaf (ي, ك) must still match the Persian text.
+      val page = repository.observeSearch(SearchRequest(query = "نسيم سحر")).first()
+      assertTrue("expected a result, got ${page.results}", page.results.isNotEmpty())
+      assertEquals(poemId, page.results.first().poemId)
+
+      val none = repository.observeSearch(SearchRequest(query = "کلمهٔ ناموجود")).first()
+      assertFalse(none.results.any { it.poemId == poemId })
+    } finally {
+      db.close()
+    }
+  }
+}
