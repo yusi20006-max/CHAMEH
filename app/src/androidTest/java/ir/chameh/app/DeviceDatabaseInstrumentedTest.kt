@@ -111,7 +111,18 @@ class DeviceDatabaseInstrumentedTest {
       val poemId = seed(repository, "ای نسیم سحر آرامگاه یار کجاست")
       // Query typed with Arabic yeh and kaf (ي, ك) must still match the Persian text.
       val page = repository.observeSearch(SearchRequest(query = "نسيم سحر")).first()
-      assertTrue("expected a result, got ${page.results}", page.results.isNotEmpty())
+      fun scalar(sql: String): String =
+        db.openHelper.readableDatabase.query(sql).use { c -> if (c.moveToFirst()) c.getString(0) else "<none>" }
+      val diagnostics =
+        "verses=${scalar("SELECT COUNT(*) FROM verses")} " +
+          "fts_rows=${scalar("SELECT COUNT(*) FROM verse_search")} " +
+          "fts_text=${scalar("SELECT verse_text FROM verse_search LIMIT 1")} " +
+          "verse_norm=${scalar("SELECT normalized_text FROM verses LIMIT 1")} " +
+          "match_plain=${scalar("SELECT COUNT(*) FROM verse_search WHERE verse_search MATCH 'نسیم*'")} " +
+          "match_and=${scalar("SELECT COUNT(*) FROM verse_search WHERE verse_search MATCH 'نسیم* AND سحر*'")} " +
+          "triggers=${scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'")} " +
+          "sqlite=${scalar("SELECT sqlite_version()")}"
+      assertTrue("expected a result; $diagnostics; got ${page.results}", page.results.isNotEmpty())
       assertEquals(poemId, page.results.first().poemId)
 
       val none = repository.observeSearch(SearchRequest(query = "کلمهٔ ناموجود")).first()
