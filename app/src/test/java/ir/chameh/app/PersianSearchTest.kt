@@ -44,12 +44,12 @@ class PersianSearchTest {
   @Test
   fun queryBuilderQuotesAndNormalizesPersianInputAndRejectsUnsafeEmptyInput() {
     assertEquals("بهار*", PersianSearchQueryBuilder.build("بِهار؟"))
-    assertEquals("کتاب* AND خانه*", PersianSearchQueryBuilder.build("كتاب‌خانه"))
+    assertEquals("کتاب* خانه*", PersianSearchQueryBuilder.build("كتاب‌خانه"))
     assertEquals("شیراز*", PersianSearchQueryBuilder.build("شيراز"))
-    assertEquals("می* AND روم*", PersianSearchQueryBuilder.build("می‌روم"))
+    assertEquals("می* روم*", PersianSearchQueryBuilder.build("می‌روم"))
     assertEquals("میروم*", PersianSearchQueryBuilder.build("می‍روم"))
-    assertEquals("کتاب* AND یکی*", PersianSearchQueryBuilder.build("كتاب يكي"))
-    assertEquals("ai* AND 1404* AND بهار*", PersianSearchQueryBuilder.build("AI ۱۴۰۴، بِهار!"))
+    assertEquals("کتاب* یکی*", PersianSearchQueryBuilder.build("كتاب يكي"))
+    assertEquals("ai* 1404* بهار*", PersianSearchQueryBuilder.build("AI ۱۴۰۴، بِهار!"))
     assertNull(PersianSearchQueryBuilder.build("!!! ؟؟ ..."))
     assertNull(PersianSearchQueryBuilder.build("و"))
     assertNull(PersianSearchQueryBuilder.build(null))
