@@ -27,7 +27,10 @@ object PersianSearchQueryBuilder {
   fun build(query: String?): String? {
     val tokens = terms(query)
     if (tokens.isEmpty()) return null
-    return tokens.joinToString(" AND ") { token -> "$token*" }
+    // Space means implicit AND in FTS4 standard query syntax. The keyword "AND" is only an
+    // operator with the enhanced syntax, which Android's SQLite build does not enable, where it is
+    // searched as a literal word and multi-word queries find nothing.
+    return tokens.joinToString(" ") { token -> "$token*" }
   }
 
   fun normalizedPhrase(query: String?): String =
