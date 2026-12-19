@@ -117,6 +117,28 @@ jobs:
             echo "OSV-Scanner completed without a non-zero exit. Review the SARIF artifact and confirm the dependency metadata covered the intended configurations." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Capture test and build dependency paths for SCA triage
+        if: always()
+        continue-on-error: true
+        run: |
+          ./gradlew --no-daemon :app:dependencies --configuration testDebugUnitTestRuntimeClasspath > test-runtime-dependencies.txt
+          ./gradlew --no-daemon :app:dependencies --configuration androidTestRuntimeClasspath > android-test-dependencies.txt
+          ./gradlew --no-daemon :app:buildEnvironment > app-build-environment.txt
+          ./gradlew --no-daemon buildEnvironment > root-build-environment.txt
+
+      - name: Upload dependency path reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chameh-gradle-dependency-paths
+          path: |
+            test-runtime-dependencies.txt
+            android-test-dependencies.txt
+            app-build-environment.txt
+            root-build-environment.txt
+          if-no-files-found: warn
+          retention-days: 30
+
   secret-history:
     name: Full Git history secret scan (Gitleaks)
     runs-on: ubuntu-latest
