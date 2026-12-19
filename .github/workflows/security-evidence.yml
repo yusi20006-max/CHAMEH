@@ -71,7 +71,7 @@ jobs:
           test -s gradle/verification-metadata.xml
 
       - name: Scan all resolved Gradle dependencies against OSV
-        id: osv
+        id: osv_all
         continue-on-error: true
         uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
@@ -93,7 +93,7 @@ jobs:
       - name: Record OSV scan outcome
         if: always()
         run: |
-          if [ "${{ steps.osv-all.outcome }}" = "failure" ]; then
+          if [ "${{ steps.osv_all.outcome }}" = "failure" ]; then
             echo "OSV-Scanner reported one or more findings, or returned a scan error. Inspect the job log and SARIF artifact; do not treat this as a clean scan." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "OSV-Scanner completed without a non-zero exit. Review the SARIF artifact and confirm the dependency metadata covered the intended configurations." >> "$GITHUB_STEP_SUMMARY"
