@@ -54,3 +54,9 @@ PR #56 ادغام شد و CI آن سبز بود. آزمون Emulator:
 - [ ] تعیین سیاست حقوق محتوا، مستندسازی حقوق هر اثر/نسخه و فرایند takedown.
 - [ ] آزمون Backup/Restore و حذف داده روی دستگاه واقعی و APIهای مختلف.
 - [ ] بررسی Security Alerts و تنظیمات Secret Scanning در رابط Security مخزن؛ دسترسی API این ممیزی به آن endpointها محدود بود.
+
+## Logging, permissions, and release hardening
+
+A targeted repository code search returned no matches for `Log.v/d/i/w/e`, `println`, `printStackTrace`, `Timber`, `HttpLoggingInterceptor`, `FirebaseAnalytics`, or `Crashlytics`. This is a source search, not a proof that platform or third-party services never emit diagnostics.
+
+The Android manifest currently declares only `INTERNET` and `ACCESS_NETWORK_STATE` permissions. No location, contacts, camera, microphone, or storage permission is declared. Release builds enable R8 minification and resource shrinking. Firebase dependencies are commented out; a Google Services Gradle plugin remains configured, but no `google-services.json` or Firebase analytics/crash SDK was found in the repository tree.
