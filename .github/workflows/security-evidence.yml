@@ -124,16 +124,16 @@ jobs:
                           value = match.group(0).rstrip("),;")
                           if value.startswith("http://schemas.android.com/"):
                               continue
-                          if re.match(r"(?i)^http://(localhost|127\\.0\\.0\\.1|10\\.0\\.2\\.2)(:|/)", value):
+                          if re.match(r"(?i)^http://(localhost|127\.0\.0\.1|10\.0\.2\.2)(:|/)", value):
                               continue
                           findings.append(f"{path}:{number}: {value}")
-                      if re.search(r'(?i)(usesCleartextTraffic\\s*=\\s*"true"|cleartextTrafficPermitted\\s*=\\s*"true")', line):
+                      if re.search(r'(?i)(usesCleartextTraffic\s*=\s*"true"|cleartextTrafficPermitted\s*=\s*"true")', line):
                           findings.append(f"{path}:{number}: permissive cleartext network setting")
 
           report = Path("cleartext-network-review.txt")
           report.write_text(
-              "Files inspected: " + str(checked) + "\\n" +
-              ("Potential cleartext/permissive settings requiring manual review:\\n" + "\\n".join(findings) if findings else "No cleartext endpoint literals or permissive cleartext flags detected by this targeted scan.") + "\\n",
+              "Files inspected: " + str(checked) + "\n" +
+              ("Potential cleartext/permissive settings requiring manual review:\n" + "\n".join(findings) if findings else "No cleartext endpoint literals or permissive cleartext flags detected by this targeted scan.") + "\n",
               encoding="utf-8"
           )
           print(report.read_text(encoding="utf-8"))
