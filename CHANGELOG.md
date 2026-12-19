@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+## [1.0.0] - First stable release
+
+Version metadata `1.0.0` / `versionCode 6`. Contains everything listed under 0.5.0 below plus the Stage 6 work: text contrast fixes in the Cheerful, Dark Lapis and Dark Green themes, heading semantics for screen readers, R8-minified release build (built in CI), app backup disabled, signing key files ignored by Git, weekly Dependabot updates, WorkManager 2.12.0, a query-plan guard test, emulator tests (launch, database persistence, Persian search, Room migrations), and a fix for multi-word Persian search on Android (FTS4 terms were joined with the AND keyword, which Android's SQLite treats as a literal word).
+
+Known limitations: content is downloaded from the public Ganjoor API, so new downloads depend on it; the legal review of content rights and a privacy policy text are not done; performance numbers, TalkBack and tablet checks were not measured; flaky pagination tests are tracked in #23.
+
+### Added (Stage 5, included in 1.0.0)
 - Stage 5B (Issue #7, PR #22): poem bookmarks. Room schema version 4 with `bookmarks` table (`MIGRATION_3_4`, exported `4.json`), idempotent add/remove repository operations, bookmark toggle in the poem reader, and a saved-poems screen (poet and collection context, empty and error states) reachable from the home screen. Bookmarks are removed together with their poem when a downloaded poet or collection is deleted. Covered by repository, migration 3 to 4, and screen UI tests.
 - Stage 5B follow-ups (Issue #7, PRs #24 and #25): a Persian snackbar when adding or removing a bookmark fails, and an app-level navigation test (home, saved poems, reader, back).
 - Stage 5C (Issue #8, PRs #26 to #29): reading preferences persisted in DataStore Preferences (`LineSpacing`: compact/normal/relaxed, `VerseSpacing`: tight/normal/wide, optional verse numbers in Persian digits) with controls in the poem reader below the existing font-size selector, applied to the reader layout. Defaults equal the previous layout; unknown stored values fall back to defaults. The verse number column grows with large system fonts. Covered by persistence, UI and theme/large-font tests (all four themes at font scale 1.0 and 2.0).
