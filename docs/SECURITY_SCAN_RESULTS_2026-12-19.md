@@ -60,3 +60,14 @@ PR #56 ادغام شد و CI آن سبز بود. آزمون Emulator:
 A targeted repository code search returned no matches for `Log.v/d/i/w/e`, `println`, `printStackTrace`, `Timber`, `HttpLoggingInterceptor`, `FirebaseAnalytics`, or `Crashlytics`. This is a source search, not a proof that platform or third-party services never emit diagnostics.
 
 The Android manifest currently declares only `INTERNET` and `ACCESS_NETWORK_STATE` permissions. No location, contacts, camera, microphone, or storage permission is declared. Release builds enable R8 minification and resource shrinking. Firebase dependencies are commented out; a Google Services Gradle plugin remains configured, but no `google-services.json` or Firebase analytics/crash SDK was found in the repository tree.
+
+### Package/version inventory from the broad graph
+
+The 27 affected coordinates were:
+
+- Netty: `netty-codec-http`, `netty-codec-http2`, `netty-codec`, `netty-common`, `netty-handler`, `netty-handler-proxy` at `4.1.93.Final` and/or `4.1.110.Final`;
+- Guava: `28.1-android`, `30.1.1-jre`, `32.0.1-jre`, `33.2.1-jre`, `33.3.1-jre`, `33.4.8-jre`;
+- Bouncy Castle: `bcpkix-jdk18on@1.79`, `bcprov-jdk18on@1.79` and `1.81`;
+- Other coordinates: `okio@3.0.0`, `commons-lang3@3.16.0`, `httpclient@4.5.6`, `jose4j@0.9.5`, `jdom2@2.0.6`, and `kotlin-gradle-plugin@2.2.10`.
+
+None of these vulnerable coordinates/versions appeared in the verified 144-entry `releaseRuntimeClasspath` lockfile. That lockfile contains `okio@3.9.0`, not the vulnerable `3.0.0`. The findings therefore currently point to other resolved configurations (build plugins, build tooling, and/or test configurations), but the exact parent dependency path for each finding still needs to be established before remediation or risk acceptance.
