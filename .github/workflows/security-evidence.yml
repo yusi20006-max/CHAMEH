@@ -121,7 +121,8 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          ./gradlew --no-daemon :app:dependencies --configuration testDebugUnitTestRuntimeClasspath > test-runtime-dependencies.txt
+          set +e
+          ./gradlew --no-daemon :app:dependencies --configuration testDebugUnitTestRuntimeClasspath > test-runtime-dependencies.txt 2>&1
           ./gradlew --no-daemon :app:dependencies --configuration androidTestRuntimeClasspath > android-test-dependencies.txt
           ./gradlew --no-daemon :app:buildEnvironment > app-build-environment.txt
           ./gradlew --no-daemon buildEnvironment > root-build-environment.txt
