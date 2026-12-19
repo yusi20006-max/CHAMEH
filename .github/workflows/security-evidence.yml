@@ -58,7 +58,6 @@ jobs:
 
       - name: Scan release runtime dependencies against OSV
         id: osv-runtime
-        continue-on-error: true
         uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
@@ -74,6 +73,15 @@ jobs:
           path: osv-runtime-results.sarif
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Record release runtime scan outcome
+        if: always()
+        run: |
+          if [ "${{ steps.osv-runtime.outcome }}" = "failure" ]; then
+            echo "Release runtime dependencies have OSV findings or the scanner failed. This is a blocking security result; inspect the SARIF artifact." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "OSV-Scanner completed the verified releaseRuntimeClasspath lockfile scan with no findings." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Resolve all app and build dependency configurations and create verification metadata
         run: |
