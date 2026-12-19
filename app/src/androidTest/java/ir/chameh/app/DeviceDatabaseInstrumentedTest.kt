@@ -131,4 +131,86 @@ class DeviceDatabaseInstrumentedTest {
       db.close()
     }
   }
+
+  @Test
+  fun deletingPoetRemovesItsCollectionsPoemsVersesBookmarksAndSearchIndex() = runBlocking {
+    val db = open()
+    try {
+      val repository = LibraryRepositoryImpl(db)
+      val poetId =
+        repository.insertPoet(
+          Poet(
+            name = "حافظ",
+            normalizedName = PersianTextNormalizer.normalize("حافظ"),
+            slug = "delete-test-poet",
+            sortOrder = 1,
+          ),
+        )
+      val collectionId =
+        repository.insertCollection(
+          Collection(
+            poetId = poetId,
+            title = "غزلیات",
+            normalizedTitle = PersianTextNormalizer.normalize("غزلیات"),
+            sortOrder = 1,
+            slug = "delete-test-collection",
+          ),
+        )
+      val poemId =
+        repository.insertPoem(
+          Poem(
+            collectionId = collectionId,
+            title = "غزل حذف",
+            normalizedTitle = PersianTextNormalizer.normalize("غزل حذف"),
+            sortOrder = 1,
+            slug = "delete-test-poem",
+          ),
+        )
+      repository.insertVerses(
+        listOf(
+          Verse(
+            poemId = poemId,
+            position = 0,
+            text = "این متن باید پس از حذف شاعر پاک شود",
+            normalizedText = PersianTextNormalizer.normalizeVerseText("این متن باید پس از حذف شاعر پاک شود"),
+          ),
+        ),
+      )
+      repository.addBookmark(poemId)
+
+      assertTrue(repository.observeIsBookmarked(poemId).first())
+      assertEquals(1, repository.observePoetCount().first())
+      assertEquals(1, repository.observeCollectionCount().first())
+      assertEquals(1, repository.observePoemCount().first())
+      assertEquals(1, repository.observeVerseCount().first())
+
+      assertTrue(repository.deletePoet(poetId))
+
+      assertEquals(0, repository.observePoetCount().first())
+      assertEquals(0, repository.observeCollectionCount().first())
+      assertEquals(0, repository.observePoemCount().first())
+      assertEquals(0, repository.observeVerseCount().first())
+      assertTrue(repository.observeBookmarkedPoems().first().isEmpty())
+      assertFalse(repository.observeIsBookmarked(poemId).first())
+
+      val searchResults = repository.observeSearch(SearchRequest(query = "متن حذف")).first()
+      assertTrue(searchResults.results.isEmpty())
+      db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM verse_search").use { cursor ->
+        assertTrue(cursor.moveToFirst())
+        assertEquals(0, cursor.getInt(0))
+      }
+    } finally {
+      db.close()
+    }
+  }
+
+  @Test
+  fun androidBackupIsDisabledForTheInstalledApplication() {
+    val applicationInfo = context.packageManager.getApplicationInfo(context.packageName, 0)
+    assertEquals(
+      0,
+      applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP,
+    )
+  }
+
 }
