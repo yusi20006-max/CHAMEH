@@ -186,6 +186,8 @@ jobs:
               encoding="utf-8"
           )
           print(report.read_text(encoding="utf-8"))
+          if findings:
+              raise SystemExit(1)
           PY
 
       - name: Upload cleartext network review
