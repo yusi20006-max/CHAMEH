@@ -71,7 +71,7 @@ jobs:
 
       - name: Upload unit test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chameh-unit-test-reports
           path: app/build/test-results/testDebugUnitTest/
@@ -79,7 +79,7 @@ jobs:
           retention-days: 7
 
       - name: Upload Debug APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chameh-debug.apk
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -150,7 +150,7 @@ jobs:
 
       - name: Upload instrumentation reports and emulator logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chameh-instrumentation-results
           path: |
