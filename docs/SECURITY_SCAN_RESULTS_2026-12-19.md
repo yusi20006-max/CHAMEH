@@ -27,7 +27,7 @@
 
 تابع `GanjoorMappers.resolveImageUrl` پیش از اصلاح، URL مطلق `http://` را در دادهٔ دریافتی از API می‌پذیرفت. بنابراین نتیجهٔ صفر در اسکن متنی ثابت به‌تنهایی تضمین‌کنندهٔ HTTPS بودن تمام URLهای پویا نبود.
 
-PR #57 این رفتار را تغییر می‌دهد: URL مطلق فقط با HTTPS پذیرفته می‌شود و مسیر نسبی فقط به Base URL ثابت HTTPS گنجور متصل می‌شود. این PR هنوز باید CI کامل را بگذراند و ادغام شود.
+PR #57 با موفقیت ادغام شد (commit `b2799710`). URL مطلق فقط با HTTPS پذیرفته می‌شود و مسیر نسبی فقط به Base URL ثابت HTTPS گنجور متصل می‌شود. Build، Unit Tests، Lint، Release Build و Instrumentation برای PR سبز شدند.
 
 ## Backup و حذف داده
 
@@ -39,7 +39,7 @@ PR #56 ادغام شد و CI آن سبز بود. آزمون Emulator:
 
 ## حریم خصوصی و حقوق محتوا
 
-- PR #58 پیش‌نویس داخلی و تأییدنشدهٔ سیاست حریم خصوصی و تصمیم‌نامهٔ حقوق محتوا را ارائه می‌کند.
+- PR #58 ادغام شد و دو سند داخلیِ پیش‌نویس و تأییدنشده را اضافه کرد: `docs/PRIVACY_POLICY_DRAFT.fa.md` و `docs/CONTENT_RIGHTS_DECISION.fa.md`.
 - FAQ رسمی گنجور تصریح می‌کند که دسترسی رایگان به API یا داده، مجوز بازنشر همهٔ آثار و نسخه‌ها نیست: https://ganjoor.net/faq?id=21
 - مدل‌های فعلی API در چامه مجوز یا وضعیت حقوقی قابل اتکا برای هر اثر ندارند؛ فیلتر خودکار آثار مجاز با دادهٔ فعلی ممکن نیست.
 - انتشار سیاست حریم خصوصی به تکمیل ایمیل رسمی، بررسی ترافیک واقعی و تأیید مالک محصول نیاز دارد.
@@ -48,14 +48,14 @@ PR #56 ادغام شد و CI آن سبز بود. آزمون Emulator:
 ## موارد باز
 
 - [ ] تعیین مسیر و قابلیت بهره‌برداری تمام ۳ مورد بحرانی و ۲۱ مورد بالا در گراف build/test/plugin؛ رفع یا ثبت استثنای مستند برای هر مورد.
-- [ ] سبزشدن آخرین CI و ادغام Workflow امنیتی PR #55؛ اسکن runtime باید در صورت وجود یافته، CI را مسدود کند.
+- [ ] سبزشدن CI نهایی و ادغام Workflow امنیتی PR #55؛ اسکن runtime باید در صورت وجود یافته، CI را مسدود کند.
 - [ ] سبزشدن CI و ادغام اصلاح HTTPS-only در PR #57.
 - [ ] تأیید مالک محصول برای سیاست حریم خصوصی، اطلاعات تماس و مقصدهای شبکه.
 - [ ] تعیین سیاست حقوق محتوا، مستندسازی حقوق هر اثر/نسخه و فرایند takedown.
 - [ ] آزمون Backup/Restore و حذف داده روی دستگاه واقعی و APIهای مختلف.
 - [ ] بررسی Security Alerts و تنظیمات Secret Scanning در رابط Security مخزن؛ دسترسی API این ممیزی به آن endpointها محدود بود.
 
-## Logging, permissions, and release hardening
+## Logging, permissions, and release hardening\n\nGoogle Services Gradle plugin 4.6.0 was merged in PR #45 after successful CI. The Gradle wrapper upgrade proposed in PR #46 was not merged because its Instrumentation job failed.\n
 
 A targeted repository code search returned no matches for `Log.v/d/i/w/e`, `println`, `printStackTrace`, `Timber`, `HttpLoggingInterceptor`, `FirebaseAnalytics`, or `Crashlytics`. This is a source search, not a proof that platform or third-party services never emit diagnostics.
 
