@@ -71,3 +71,22 @@ The 27 affected coordinates were:
 - Other coordinates: `okio@3.0.0`, `commons-lang3@3.16.0`, `httpclient@4.5.6`, `jose4j@0.9.5`, `jdom2@2.0.6`, and `kotlin-gradle-plugin@2.2.10`.
 
 None of these vulnerable coordinates/versions appeared in the verified 144-entry `releaseRuntimeClasspath` lockfile. That lockfile contains `okio@3.9.0`, not the vulnerable `3.0.0`. The findings therefore currently point to other resolved configurations (build plugins, build tooling, and/or test configurations), but the exact parent dependency path for each finding still needs to be established before remediation or risk acceptance.
+
+
+## اصلاحات فنی Workflow پس از بازبینی اجرای PR #55
+
+در اجرای قبلی Security Evidence Scan با شناسهٔ `50524377406`:
+
+- اسکن `releaseRuntimeClasspath` با موفقیت اجرا شد و بدون یافتهٔ OSV پایان یافت.
+- اسکن گسترده، ۱۴۴ بسته از Gradle lockfile و ۷۰۱ بسته از Gradle verification metadata را بررسی کرد و با exit code برابر ۱ پایان یافت. این نتیجه به‌عنوان گزارش triage نگهداری می‌شود و به‌تنهایی به معنای آسیب‌پذیری APK نیست.
+- مرحلهٔ جمع‌آوری مسیر وابستگی‌ها یک نام پیکربندی نامعتبر، `androidTestRuntimeClasspath`، درخواست می‌کرد. چون اسکریپت با `set +e` اجرا می‌شد، خطا پنهان می‌ماند و گزارش ناقص با وضعیت موفق Job بارگذاری می‌شد.
+
+اصلاحات اعمال‌شده در Workflow:
+
+- خروجی OSV به گزینهٔ فعلی `--output-file` منتقل شد.
+- اسکن Runtime به‌عنوان کنترل مسدودکننده حفظ شد؛ شکست اسکن یا وجود یافته در این بخش باید Job را ناموفق کند.
+- اسکن گسترده با نام و پیام صریح «triage غیرمسدودکننده» از اسکن Runtime جدا شد.
+- به‌جای نام‌گذاری دستی یک configuration ناموجود، خروجی کامل `:app:dependencies` برای تمام پیکربندی‌های قابل گزارش ذخیره می‌شود.
+- جمع‌آوری خروجی‌های dependency و build environment دیگر خطاها را با `set +e` پنهان نمی‌کند و فایل‌های مورد انتظار را اعتبارسنجی می‌کند.
+
+این اصلاحات فقط Workflow و کیفیت شواهد امنیتی را تغییر می‌دهند؛ هیچ dependency یا رفتار Runtime اپلیکیشن را تغییر نمی‌دهند. نتیجهٔ نهایی این اصلاحات منوط به اجرای مجدد CI روی Commit جدید است.
