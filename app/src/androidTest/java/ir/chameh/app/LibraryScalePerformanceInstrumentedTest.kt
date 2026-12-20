@@ -78,12 +78,13 @@ class LibraryScalePerformanceInstrumentedTest {
     val poetPageMillis = measureMedianMillis {
       database.poetDao().observePageWithCounts(limit = 5, offset = 0).first()
     }
+    val firstCollectionId = database.collectionDao().observeByPoetId(firstPoetId).first().first().id
     val collectionPageMillis = measureMedianMillis {
       database.collectionDao().observeByPoetIdWithPoemCount(firstPoetId).first()
     }
     val poemPageMillis = measureMedianMillis {
       database.poemDao().observePageByCollectionId(
-        collectionId = database.collectionDao().observeByPoetId(firstPoetId).first().first().id,
+        collectionId = firstCollectionId,
         limit = 25,
         offset = 0,
       ).first()
