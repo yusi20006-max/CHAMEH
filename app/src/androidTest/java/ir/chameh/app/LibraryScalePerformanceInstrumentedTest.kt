@@ -70,7 +70,8 @@ class LibraryScalePerformanceInstrumentedTest {
   }
 
   @Test
-  fun recordsRoomReadBaselineForSyntheticLargeLibrary() = runBlocking {
+  fun recordsRoomReadBaselineForSyntheticLargeLibrary() {
+    runBlocking {
     val seedStart = SystemClock.elapsedRealtimeNanos()
     val firstPoetId = seedLibrary()
     val seedMillis = (SystemClock.elapsedRealtimeNanos() - seedStart) / 1_000_000
@@ -113,6 +114,7 @@ class LibraryScalePerformanceInstrumentedTest {
         "collection_page=$collectionPageMillis, poem_page=$poemPageMillis, " +
         "fts_search=$searchMillis}",
     )
+    }
   }
 
   private suspend fun seedLibrary(): Long {
