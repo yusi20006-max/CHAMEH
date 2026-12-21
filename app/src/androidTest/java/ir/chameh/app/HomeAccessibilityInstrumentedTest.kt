@@ -3,6 +3,7 @@ package ir.chameh.app
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
@@ -26,8 +27,7 @@ class HomeAccessibilityInstrumentedTest {
   @Test
   fun primaryHomeActionsExposeClickSemanticsAndAccessibleTouchTargets() {
     composeTestRule.waitUntil(timeoutMillis = 15_000L) {
-      composeTestRule.onNodeWithTag("home_screen", useUnmergedTree = true)
-        .fetchSemanticsNodeOrNull() != null
+      composeTestRule.onAllNodesWithTag("home_screen").fetchSemanticsNodes().isNotEmpty()
     }
 
     val interactiveTags = listOf(
