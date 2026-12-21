@@ -44,7 +44,7 @@ class HomeAccessibilityInstrumentedTest {
       node.assertHasClickAction()
 
       val bounds = node.fetchSemanticsNode().boundsInRoot
-      val minimumTargetPx = 48f * composeTestRule.density
+      val minimumTargetPx = 48f * composeTestRule.density.density
       assertTrue(
         "$tag must expose at least a 48dp by 48dp interactive target; " +
           "actual bounds were ${bounds.width}x${bounds.height}px",
