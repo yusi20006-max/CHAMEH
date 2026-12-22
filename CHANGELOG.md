@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.1] - Ganjoor credit
 
-Small patch release. The About screen now credits Ganjoor, states the data license (CC BY-NC-SA 4.0) and that the app is non-commercial, and links to the data repository `github.com/ganjoor/ganjoor-data`, as Ganjoor's written reply asked (see `docs/GANJOOR_PERMISSION.md`). Version metadata `1.0.1` / `versionCode 7`. No other functional change.
+Small patch release. The About screen now credits Ganjoor, states the data license (CC BY-NC-SA 4.0) and that the app is non-commercial, and links to the data repository `github.com/ganjoor/ganjoor-data`, following Ganjoor's written reply, which said one mention is enough to follow the license (summary in `docs/GANJOOR_PERMISSION.md`, PR #70). Version metadata `1.0.1` / `versionCode 7`. No other functional change.
 
 ## [1.0.0] - First stable release
 
