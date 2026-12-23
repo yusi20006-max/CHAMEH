@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -54,7 +53,7 @@ class SearchBookmarksAccessibilityInstrumentedTest {
     }
     val input = composeTestRule.onNodeWithTag("search_query_input")
     input.assertIsDisplayed()
-    input.assert(hasContentDescription(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.search_title)))
+    composeTestRule.onNode(hasContentDescription(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.search_title))).assertIsDisplayed()
     input.performTextInput("حافظ ۱۲۳ ABC")
     val clear = composeTestRule.onNodeWithTag("search_clear_button")
     clear.assertIsDisplayed().assertHasClickAction()
