@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - Ganjoor credit
+
+Small patch release. The About screen now credits Ganjoor, states the data license (CC BY-NC-SA 4.0) and that the app is non-commercial, and links to the data repository `github.com/ganjoor/ganjoor-data`, following Ganjoor's written reply, which said one mention is enough to follow the license (summary in `docs/GANJOOR_PERMISSION.md`, PR #70). Version metadata `1.0.1` / `versionCode 7`. No other functional change.
+
 ## [1.0.0] - First stable release
 
 Version metadata `1.0.0` / `versionCode 6`. Contains everything listed under 0.5.0 below plus the Stage 6 work: text contrast fixes in the Cheerful, Dark Lapis and Dark Green themes, heading semantics for screen readers, R8-minified release build (built in CI), app backup disabled, signing key files ignored by Git, weekly Dependabot updates, WorkManager 2.12.0, a query-plan guard test, emulator tests (launch, database persistence, Persian search, Room migrations), and a fix for multi-word Persian search on Android (FTS4 terms were joined with the AND keyword, which Android's SQLite treats as a literal word).

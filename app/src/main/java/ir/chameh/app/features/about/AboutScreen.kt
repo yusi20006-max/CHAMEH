@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,8 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,6 +49,7 @@ fun AboutScreen(
 ) {
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
+  val uriHandler = LocalUriHandler.current
 
   Scaffold(
     modifier = modifier.fillMaxSize().testTag("about_screen"),
@@ -161,9 +166,25 @@ fun AboutScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-          text = "بخشی از آثار این برنامه از سرویس عمومی گنجور دریافت می‌شود. منبع: ganjoor.net",
+          text = "اشعار این برنامه از گنجور (ganjoor.net) دریافت می‌شود. پایگاه داده‌ی گنجور با مجوز CC BY-NC-SA 4.0 منتشر شده است. چامه برنامه‌ای غیرتجاری است و برای آن هیچ هزینه‌ای دریافت نمی‌شود.",
           style = typography.body,
           color = colors.mainText,
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+          text = "مخزن داده‌های گنجور: github.com/ganjoor/ganjoor-data",
+          style = typography.body,
+          color = colors.primary,
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .clickable(role = Role.Button) {
+                uriHandler.openUri("https://github.com/ganjoor/ganjoor-data")
+              }
+              .testTag("about_ganjoor_link"),
         )
 
         Spacer(modifier = Modifier.height(8.dp))
