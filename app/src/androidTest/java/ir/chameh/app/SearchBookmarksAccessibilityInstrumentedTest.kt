@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import ir.chameh.app.core.ui.theme.ChamehTheme
 import ir.chameh.app.core.ui.theme.ThemeMode
 import ir.chameh.app.features.bookmarks.BookmarkItem
@@ -52,7 +53,7 @@ class SearchBookmarksAccessibilityInstrumentedTest {
     }
     val input = composeTestRule.onNodeWithTag("search_query_input")
     input.assertIsDisplayed()
-    input.assert(hasContentDescription(composeTestRule.activity.getString(R.string.search_title)))
+    input.assert(hasContentDescription(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.search_title)))
     input.performTextInput("حافظ ۱۲۳ ABC")
     val clear = composeTestRule.onNodeWithTag("search_clear_button")
     clear.assertIsDisplayed().assertHasClickAction()
