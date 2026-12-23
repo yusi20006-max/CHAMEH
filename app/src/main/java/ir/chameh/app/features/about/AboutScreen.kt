@@ -223,13 +223,9 @@ private fun MetadataRow(
   val colors = ChamehTheme.colors
   val typography = ChamehTheme.typography
 
-  Row(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 14.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
   ) {
     Text(
       text = label,
@@ -240,6 +236,7 @@ private fun MetadataRow(
       text = value,
       style = typography.bodySmall,
       color = colors.secondaryText,
+      maxLines = Int.MAX_VALUE,
     )
   }
 }
