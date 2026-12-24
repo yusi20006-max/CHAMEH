@@ -25,6 +25,7 @@ import ir.chameh.app.features.catalog.GanjoorCatalogUiState
 import ir.chameh.app.features.poemreader.PoemReaderScreen
 import ir.chameh.app.features.poemreader.PoemReaderUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,9 +79,10 @@ class CatalogReaderAccessibilityInstrumentedTest {
     poet.assertIsDisplayed().assertHasClickAction()
     val bounds = poet.fetchSemanticsNode().boundsInRoot
     val minTargetPx = 48f * composeTestRule.density.density
-    assert(bounds.width >= minTargetPx && bounds.height >= minTargetPx) {
-      "Catalog poet row must expose a 48dp touch target; actual: ${bounds.width}x${bounds.height}px"
-    }
+    assertTrue(
+      "Catalog poet row must expose a 48dp touch target; actual: ${bounds.width}x${bounds.height}px",
+      bounds.width >= minTargetPx && bounds.height >= minTargetPx,
+    )
     poet.performClick()
     composeTestRule.runOnIdle { assertEquals(42, openedPoetId) }
   }
