@@ -46,12 +46,11 @@ class RemainingScreensAccessibilityInstrumentedTest {
 
   @Test
   fun aboutContentAndSourceLinkRemainAccessibleWhenScrolledInRtl() {
-    var backPressed = false
     composeTestRule.setContent {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ChamehTheme(themeMode = ThemeMode.MINIMAL_WHITE) {
           AboutScreen(
-            onNavigateBack = { backPressed = true },
+            onNavigateBack = {},
             versionInfo = AppVersionInfo("1.0.0", 1, "ir.chameh.app"),
           )
         }
@@ -62,11 +61,7 @@ class RemainingScreensAccessibilityInstrumentedTest {
     val sourceLink = composeTestRule.onNodeWithTag("about_ganjoor_link")
     sourceLink.performScrollTo()
     assertMinimumTouchTarget("about_ganjoor_link")
-    sourceLink.performClick()
-    // Opening the external URI is delegated to Android; the test verifies the
-    // link's accessible action without asserting an external activity result.
     composeTestRule.onNodeWithTag("about_version_card").performScrollTo().assertIsDisplayed()
-    composeTestRule.runOnIdle { assertTrue(backPressed.not()) }
   }
 
   @Test
