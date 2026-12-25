@@ -18,6 +18,11 @@ import ir.chameh.app.domain.model.CollectionSummary
 import ir.chameh.app.domain.model.Poem
 import ir.chameh.app.domain.model.Poet
 import ir.chameh.app.features.about.AboutScreen
+import ir.chameh.app.features.catalog.DownloadPoetDetailScreen
+import ir.chameh.app.features.catalog.DownloadPoetDetailUiState
+import ir.chameh.app.features.catalog.SelectableRemoteCollection
+import ir.chameh.app.domain.model.RemoteCollectionNode
+import ir.chameh.app.domain.model.RemotePoetSummary
 import ir.chameh.app.features.collectionpoems.CollectionPoemsScreen
 import ir.chameh.app.features.collectionpoems.CollectionPoemsUiState
 import ir.chameh.app.features.poetdetail.PoetDetailScreen
@@ -162,4 +167,57 @@ class RemainingScreensAccessibilityInstrumentedTest {
     row.performClick()
     composeTestRule.runOnIdle { assertEquals(314L, openedPoemId) }
   }
+  @Test
+  fun remotePoetCollectionSelectionRemainsAccessibleInRtl() {
+    var toggledCollectionId: Int? = null
+    val collection = RemoteCollectionNode(
+      ganjoorCatId = 501,
+      title = "غزلیات ۱۲۳ (ABC)",
+      urlSlug = "ghazaliat",
+      directPoemCountHint = 120,
+    )
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        ChamehTheme(themeMode = ThemeMode.CHEERFUL_SOFT) {
+          DownloadPoetDetailScreen(
+            uiState = DownloadPoetDetailUiState.Content(
+              poet = RemotePoetSummary(ganjoorId = 50, name = "سعدی", rootCatId = 50),
+              collections = listOf(
+                SelectableRemoteCollection(
+                  node = collection,
+                  isSelected = false,
+                  isAlreadyDownloaded = false,
+                ),
+              ),
+              downloadedCollectionsCount = 0,
+              localPoetId = null,
+              activeTask = null,
+              latestTerminalTask = null,
+            ),
+            onToggleCollection = { toggledCollectionId = it },
+            onSelectAll = {},
+            onClearSelection = {},
+            onDownloadSelected = {},
+            onDownloadAll = {},
+            onCancelTask = {},
+            onRetryTask = {},
+            onOpenLocalPoet = {},
+            onOpenDownloads = {},
+            onRetryLoad = {},
+            onNavigateBack = {},
+          )
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag("download_poet_detail_screen").assertIsDisplayed()
+    val row = composeTestRule.onNodeWithTag("download_collection_item_501")
+    row.assertIsDisplayed().assertHasClickAction()
+    val bounds = row.fetchSemanticsNode().boundsInRoot
+    val minimumPx = 48f * composeTestRule.density.density
+    assertTrue("Remote collection row must expose a 48dp touch target", bounds.width >= minimumPx && bounds.height >= minimumPx)
+    row.performClick()
+    composeTestRule.runOnIdle { assertEquals(501, toggledCollectionId) }
+  }
+
 }
