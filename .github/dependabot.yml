@@ -7,6 +7,11 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      # Room runtime/ktx/compiler/testing must be upgraded in one PR (issue #23).
+      room:
+        patterns:
+          - "androidx.room:*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

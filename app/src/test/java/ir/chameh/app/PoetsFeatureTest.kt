@@ -24,6 +24,7 @@ import ir.chameh.app.features.poets.PoetsScreen
 import ir.chameh.app.features.poets.PoetsUiState
 import ir.chameh.app.features.poets.PoetsViewModel
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -170,7 +171,14 @@ class PoetsFeatureTest {
       }
     }
 
-    val viewModel = PoetsViewModel(libraryRepository = repository, pageSize = 3)
+    // Unconfined: pagination progress must not depend on idling Robolectric's paused main
+    // looper from a polling loop, which timed out under CI load (issue #23).
+    val viewModel =
+      PoetsViewModel(
+        libraryRepository = repository,
+        pageSize = 3,
+        mainDispatcher = Dispatchers.Unconfined,
+      )
     awaitCondition { viewModel.uiState.value is PoetsUiState.Content }
 
     val page1 = viewModel.uiState.value as PoetsUiState.Content
