@@ -86,7 +86,7 @@ class OkHttpBundleDataSource(
   private val retryDelayMillis: Long = DEFAULT_RETRY_DELAY_MILLIS,
 ) : BundleDataSource {
 
-  private val baseUrl: String = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
+  private val normalizedBaseUrl: String = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
 
   init {
     require(maxAttempts in 1..MAX_ATTEMPTS_CAP) { "maxAttempts out of range" }
@@ -124,7 +124,7 @@ class OkHttpBundleDataSource(
     }
 
   private suspend fun downloadManifestOnce(): BundleManifest {
-    val request = Request.Builder().url(baseUrl + MANIFEST_FILE_NAME).get().build()
+    val request = Request.Builder().url(normalizedBaseUrl + MANIFEST_FILE_NAME).get().build()
     val bodyBytes =
       executeCancellable(request) { response ->
         if (!response.isSuccessful) {
@@ -231,7 +231,7 @@ class OkHttpBundleDataSource(
   ): Long {
     // entry.file was validated as exactly "<slug>.ndjson.gz"; it is appended to the fixed base
     // and never interpreted as a path or absolute URL from the manifest.
-    val request = Request.Builder().url(baseUrl + entry.file).get().build()
+    val request = Request.Builder().url(normalizedBaseUrl + entry.file).get().build()
     return executeCancellable(request) { response ->
       if (!response.isSuccessful) {
         val kind =
