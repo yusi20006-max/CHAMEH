@@ -111,9 +111,10 @@ ksp {
 // died with AbstractMethodError on Room 2.8.5 (PR #48/#68 and the aligned bump).
 // Pin serialization to the version Room was compiled against, only for androidTest
 // configurations; the app itself does not use kotlinx-serialization.
-configurations
-  .matching { it.name.contains("AndroidTest", ignoreCase = true) }
-  .configureEach {
+// (Scoping the force to androidTest configurations alone did not change the
+// resolved runtime in CI, because the newer serialization arrives through the
+// app runtime classpath that the test APK inherits.)
+configurations.configureEach {
     resolutionStrategy {
       force(
         "org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3",
