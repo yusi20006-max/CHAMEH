@@ -1,0 +1,44 @@
+name: Content Rights Registry
+
+# Standalone registry checks (#60-#66). Path-filtered so Android CI is
+# not slowed down; the app neither needs nor uses the registry.
+on:
+  push:
+    paths:
+      - "registry/**"
+      - ".github/workflows/registry.yml"
+  pull_request:
+    paths:
+      - "registry/**"
+      - ".github/workflows/registry.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  registry-tests:
+    name: Registry unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run registry unit tests (stdlib only)
+        working-directory: registry
+        run: python3 -m unittest discover -s tests -v
+      - name: Seed smoke check (eight sources, none publishable)
+        working-directory: registry
+        run: |
+          python3 registry.py --db /tmp/registry.sqlite3 seed seed_sources.json
+          python3 registry.py --db /tmp/registry.sqlite3 list sources
+          if python3 registry.py --db /tmp/registry.sqlite3 evaluate poem_text source:src-wikidorj; then
+            echo "FAIL: pending_review source must not be publishable" >&2
+            exit 1
+          fi
+          if python3 registry.py --db /tmp/registry.sqlite3 evaluate poem_text source:src-sayer; then
+            echo "FAIL: unknown source must not be publishable" >&2
+            exit 1
+          fi
+          echo "fail-closed seed check OK"
