@@ -218,7 +218,6 @@ class BundleDownloadInstrumentedTest {
                   handshakeCertificates.sslSocketFactory(),
                   handshakeCertificates.trustManager,
                 )
-                .hostnameVerifier(handshakeCertificates.hostnameVerifier())
                 .build(),
             baseUrl = server.url("/").toString(),
             moshi = GanjoorNetworkModule.createMoshi(),
