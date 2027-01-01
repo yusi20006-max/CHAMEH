@@ -1,5 +1,9 @@
 package ir.chameh.app.data.download
 
+import ir.chameh.app.data.bundle.BundleDataSource
+import ir.chameh.app.data.bundle.BundleException
+import ir.chameh.app.data.bundle.BundleVersionRecord
+import ir.chameh.app.data.bundle.BundleVersionStore
 import ir.chameh.app.data.local.database.ChamehDatabase
 import ir.chameh.app.data.local.mapper.decodeCollectionSelections
 import ir.chameh.app.data.remote.GanjoorMappers
@@ -32,6 +36,13 @@ import java.nio.charset.StandardCharsets
 /**
  * Staged Ganjoor download, integrity verification, and atomic Room import pipeline.
  *
+ * When a [BundleDataSource] is injected (feature flag on; off by default, issue #79) and the
+ * poet is present in the bundle manifest, phases 1-3 are replaced by a verified bundle download
+ * filtered into the same staging file. Verification, the transactional import, and the
+ * `(sourceType = "ganjoor", sourceId)` in-place update semantics are shared, so bookmarks
+ * survive an API-to-bundle switch. A missing/unreachable manifest or a poet outside the
+ * manifest falls back to the API phases below; integrity failures never fall back silently.
+ *
  * Execution phases:
  * 1. Fetch & validate poet metadata and recursively traverse selected collections (cycle-safe).
  * 2. Download each poem sequentially while checking cancellation and streaming validated records
@@ -46,6 +57,8 @@ class GanjoorImportPipeline(
   private val ganjoorRepository: GanjoorRepository,
   private val libraryRepository: LibraryRepository,
   private val clock: () -> Long = { System.currentTimeMillis() },
+  private val bundleDataSource: BundleDataSource? = null,
+  private val bundleVersionStore: BundleVersionStore? = null,
 ) : DownloadTaskExecutor {
 
   private val taskDao = database.downloadTaskDao()
@@ -78,7 +91,6 @@ class GanjoorImportPipeline(
         return DownloadExecutionOutcome.Cancelled
       }
 
-      // Phase 1: Remote poet metadata
       taskDao.updateProgress(
         taskId = taskId,
         status = DownloadStatus.DOWNLOADING.name,
@@ -91,6 +103,28 @@ class GanjoorImportPipeline(
         updatedAt = clock(),
       )
 
+      // Bundle path (issue #79): only when injected by the feature flag. A null outcome means
+      // "fall back to the API phases"; any non-null outcome is final for this task.
+      val bundleSource = bundleDataSource
+      if (bundleSource != null) {
+        val bundleOutcome =
+          tryBundleDownload(
+            bundleSource = bundleSource,
+            taskId = taskId,
+            ganjoorPoetId = task.ganjoorPoetId,
+            selections = selections,
+            stagingFile = stagingFile,
+            checkCancelled = ::checkCancelled,
+          )
+        if (bundleOutcome != null) {
+          return bundleOutcome
+        }
+        if (checkCancelled()) {
+          return DownloadExecutionOutcome.Cancelled
+        }
+      }
+
+      // Phase 1: Remote poet metadata
       val poetDetail =
         ganjoorRepository.fetchPoetDetail(task.ganjoorPoetId).getOrElse { error ->
           return mapThrowableToOutcome(error)
@@ -260,73 +294,17 @@ class GanjoorImportPipeline(
         return DownloadExecutionOutcome.Cancelled
       }
 
-      // Phase 4: Verify staged file completely before touching Room
-      val payloadBytes = stagingFile.length()
-      if (!stagingFile.exists() || payloadBytes <= 0L) {
-        return DownloadExecutionOutcome.PermanentFailure("فایل موقت دریافت ناقص یا خالی است.")
-      }
-
-      taskDao.updateProgress(
+      // Phases 4-5 are shared with the bundle path.
+      return verifyAndImport(
         taskId = taskId,
-        status = DownloadStatus.VERIFYING.name,
-        processedCollections = downloadedCollections,
+        stagingFile = stagingFile,
         totalCollections = totalCollections,
-        processedPoems = downloadedPoems,
         totalPoems = totalPoems,
-        processedVerses = downloadedVerses,
-        payloadBytes = payloadBytes,
-        updatedAt = clock(),
+        totalVerses = downloadedVerses,
+        payloadBytes = stagingFile.length(),
+        checkCancelled = ::checkCancelled,
+        onImportCommitted = null,
       )
-
-      val validatedBundle =
-        verifyAndBuildBundle(
-          stagingFile = stagingFile,
-          expectedCollections = totalCollections,
-          expectedPoems = downloadedPoems,
-          expectedVerses = downloadedVerses,
-        ).getOrElse { failureMessage ->
-          return DownloadExecutionOutcome.PermanentFailure(failureMessage)
-        }
-
-      if (checkCancelled()) {
-        return DownloadExecutionOutcome.Cancelled
-      }
-
-      // Phase 5: Atomic transactional Room import
-      taskDao.updateProgress(
-        taskId = taskId,
-        status = DownloadStatus.IMPORTING.name,
-        processedCollections = downloadedCollections,
-        totalCollections = totalCollections,
-        processedPoems = downloadedPoems,
-        totalPoems = totalPoems,
-        processedVerses = downloadedVerses,
-        payloadBytes = payloadBytes,
-        updatedAt = clock(),
-      )
-
-      val importResult =
-        libraryRepository.importPoetBundle(
-          bundle = validatedBundle,
-          onProgress = null,
-        )
-
-      val doneAt = clock()
-      taskDao.markCompleted(
-        taskId = taskId,
-        status = DownloadStatus.COMPLETED.name,
-        processedCollections = importResult.collectionsImported,
-        totalCollections = totalCollections,
-        processedPoems = importResult.poemsImported,
-        totalPoems = totalPoems,
-        processedVerses = importResult.versesImported,
-        payloadBytes = payloadBytes,
-        localPoetId = importResult.poetId,
-        updatedAt = doneAt,
-        completedAt = doneAt,
-      )
-
-      return DownloadExecutionOutcome.Success
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (error: Exception) {
@@ -336,6 +314,197 @@ class GanjoorImportPipeline(
         stagingFile.delete()
       }
     }
+  }
+
+  /**
+   * Attempts the bundle download for one task. Returns null only for the documented API
+   * fallback cases (manifest unavailable, poet outside the manifest); integrity failures are
+   * permanent outcomes and transport failures of a chosen bundle are transient outcomes.
+   */
+  private suspend fun tryBundleDownload(
+    bundleSource: BundleDataSource,
+    taskId: String,
+    ganjoorPoetId: Int,
+    selections: List<DownloadCollectionSelection>,
+    stagingFile: File,
+    checkCancelled: suspend () -> Boolean,
+  ): DownloadExecutionOutcome? {
+    val manifest =
+      bundleSource.fetchManifest().getOrElse { error ->
+        if (error is CancellationException) throw error
+        if (error is BundleException && error.kind == BundleException.Kind.PERMANENT) {
+          return DownloadExecutionOutcome.PermanentFailure(
+            error.message ?: "فهرست بسته‌های داده معتبر نیست.",
+          )
+        }
+        return null
+      }
+    val entry = manifest.poets.firstOrNull { it.ganjoorId == ganjoorPoetId } ?: return null
+    val selectedCatIds = selections.map { it.ganjoorCatId }.toSet()
+
+    var lastReportedBytes = 0L
+    val staged =
+      try {
+        bundleSource
+          .stagePoetBundle(
+            entry = entry,
+            selectedCatIds = selectedCatIds,
+            stagingFile = stagingFile,
+            isCancelled = checkCancelled,
+            onDownloadedBytes = { downloadedBytes ->
+              // Real byte progress only; poem counters stay at zero until filtering is done so
+              // no fake progress is reported.
+              if (downloadedBytes - lastReportedBytes >= PROGRESS_BYTES_STEP ||
+                downloadedBytes == entry.bytes
+              ) {
+                lastReportedBytes = downloadedBytes
+                taskDao.updateProgress(
+                  taskId = taskId,
+                  status = DownloadStatus.DOWNLOADING.name,
+                  processedCollections = 0,
+                  totalCollections = selectedCatIds.size,
+                  processedPoems = 0,
+                  totalPoems = 0,
+                  processedVerses = 0,
+                  payloadBytes = downloadedBytes,
+                  updatedAt = clock(),
+                )
+              }
+            },
+          )
+          .getOrElse { error ->
+            if (error is CancellationException) throw error
+            return when {
+              error is BundleException && error.kind == BundleException.Kind.PERMANENT ->
+                DownloadExecutionOutcome.PermanentFailure(
+                  error.message ?: "بستهٔ داده معتبر نیست و وارد نشد.",
+                )
+              error is BundleException && error.kind == BundleException.Kind.FALLBACK -> null
+              else ->
+                DownloadExecutionOutcome.TransientFailure(
+                  error.message ?: "دریافت بستهٔ داده ناموفق بود.",
+                )
+            }
+          }
+      } catch (cancelled: CancellationException) {
+        if (checkCancelled()) {
+          return DownloadExecutionOutcome.Cancelled
+        }
+        throw cancelled
+      }
+
+    if (checkCancelled()) {
+      return DownloadExecutionOutcome.Cancelled
+    }
+
+    // payloadBytes for the bundle path is the compressed bytes actually downloaded.
+    return verifyAndImport(
+      taskId = taskId,
+      stagingFile = stagingFile,
+      totalCollections = staged.collections,
+      totalPoems = staged.poems,
+      totalVerses = staged.verses,
+      payloadBytes = staged.downloadedBytes,
+      checkCancelled = checkCancelled,
+      onImportCommitted = {
+        try {
+          bundleVersionStore?.record(
+            BundleVersionRecord(
+              ganjoorPoetId = entry.ganjoorId,
+              slug = entry.slug,
+              schemaVersion = manifest.schemaVersion,
+              format = manifest.format,
+              upstreamCommit = manifest.upstreamCommit,
+              license = manifest.license,
+              attribution = manifest.attribution,
+              sha256 = entry.sha256,
+              downloadedBytes = staged.downloadedBytes,
+              importedAtMillis = clock(),
+            ),
+          )
+        } catch (_: Exception) {
+          // Provenance recording must never fail an already-committed import.
+        }
+      },
+    )
+  }
+
+  /** Shared phases 4-5: verify the staging file, then commit it in one Room transaction. */
+  private suspend fun verifyAndImport(
+    taskId: String,
+    stagingFile: File,
+    totalCollections: Int,
+    totalPoems: Int,
+    totalVerses: Int,
+    payloadBytes: Long,
+    checkCancelled: suspend () -> Boolean,
+    onImportCommitted: (() -> Unit)?,
+  ): DownloadExecutionOutcome {
+    if (!stagingFile.exists() || stagingFile.length() <= 0L) {
+      return DownloadExecutionOutcome.PermanentFailure("فایل موقت دریافت ناقص یا خالی است.")
+    }
+
+    taskDao.updateProgress(
+      taskId = taskId,
+      status = DownloadStatus.VERIFYING.name,
+      processedCollections = totalCollections,
+      totalCollections = totalCollections,
+      processedPoems = totalPoems,
+      totalPoems = totalPoems,
+      processedVerses = totalVerses,
+      payloadBytes = payloadBytes,
+      updatedAt = clock(),
+    )
+
+    val validatedBundle =
+      verifyAndBuildBundle(
+        stagingFile = stagingFile,
+        expectedCollections = totalCollections,
+        expectedPoems = totalPoems,
+        expectedVerses = totalVerses,
+      ).getOrElse { failureMessage ->
+        return DownloadExecutionOutcome.PermanentFailure(failureMessage)
+      }
+
+    if (checkCancelled()) {
+      return DownloadExecutionOutcome.Cancelled
+    }
+
+    taskDao.updateProgress(
+      taskId = taskId,
+      status = DownloadStatus.IMPORTING.name,
+      processedCollections = totalCollections,
+      totalCollections = totalCollections,
+      processedPoems = totalPoems,
+      totalPoems = totalPoems,
+      processedVerses = totalVerses,
+      payloadBytes = payloadBytes,
+      updatedAt = clock(),
+    )
+
+    val importResult =
+      libraryRepository.importPoetBundle(
+        bundle = validatedBundle,
+        onProgress = null,
+      )
+    onImportCommitted?.invoke()
+
+    val doneAt = clock()
+    taskDao.markCompleted(
+      taskId = taskId,
+      status = DownloadStatus.COMPLETED.name,
+      processedCollections = importResult.collectionsImported,
+      totalCollections = totalCollections,
+      processedPoems = importResult.poemsImported,
+      totalPoems = totalPoems,
+      processedVerses = importResult.versesImported,
+      payloadBytes = payloadBytes,
+      localPoetId = importResult.poetId,
+      updatedAt = doneAt,
+      completedAt = doneAt,
+    )
+
+    return DownloadExecutionOutcome.Success
   }
 
   private suspend fun traverseCategoryTree(
@@ -718,6 +887,7 @@ class GanjoorImportPipeline(
   companion object {
     const val STAGING_DIR_NAME = "ganjoor_staging"
     private const val PROGRESS_UPDATE_STEP = 5
+    private const val PROGRESS_BYTES_STEP = 512L * 1024L
     private const val MAX_CATEGORIES_PER_COLLECTION = 500
     private const val MAX_POEMS_PER_TASK = 50_000
   }

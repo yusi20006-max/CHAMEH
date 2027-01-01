@@ -20,6 +20,16 @@ android {
     versionName = "1.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Issue #79 phase 1: bundle downloads ship disabled by default. The chameh-data release is
+    // not published yet (approvedSourceNames is empty for legal reasons), so the app must not
+    // depend on it; the Ganjoor API stays the source and fallback until activation is approved.
+    buildConfigField("boolean", "CHAMEH_BUNDLE_DATA_ENABLED", "false")
+    buildConfigField(
+      "String",
+      "CHAMEH_BUNDLE_BASE_URL",
+      "\"https://github.com/yusi20006-max/chameh-data/releases/latest/download/\"",
+    )
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -158,6 +168,7 @@ dependencies {
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(libs.androidx.junit)
+  androidTestImplementation(libs.mockwebserver)
   androidTestImplementation(libs.androidx.room.testing)
   androidTestImplementation(libs.androidx.runner)
   debugImplementation(libs.androidx.compose.ui.test.manifest)

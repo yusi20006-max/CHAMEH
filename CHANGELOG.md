@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Stage 7 phase 1 (issue #79): versioned `chameh-data` bundle downloads behind the
+  `CHAMEH_BUNDLE_DATA_ENABLED` build flag, **disabled by default** because the data release is
+  not published yet (`approvedSourceNames` is empty). When enabled, a poet present in the
+  HTTPS manifest is downloaded as `<slug>.ndjson.gz`, verified by exact size, SHA-256, record
+  structure and counts, filtered by the selected catIds into the existing staging format, and
+  imported through the same transactional path with `sourceType = "ganjoor"`, so bookmarks and
+  existing rows update in place. A missing manifest or a poet outside it falls back to the
+  Ganjoor API; integrity failures are permanent and import nothing. The catalog stays on the
+  API in this phase (the manifest has no collection list), the imported bundle version is
+  recorded in private storage, and the app version remains `1.0.1` / `versionCode 7` until the
+  data release, bookmark proof against real data, and owner approval (see
+  `docs/RELEASE_PROCESS.md`).
+
 ## [1.0.1] - Ganjoor credit
 
 Small patch release. The About screen now credits Ganjoor, states the data license (CC BY-NC-SA 4.0) and that the app is non-commercial, and links to the data repository `github.com/ganjoor/ganjoor-data`, following Ganjoor's written reply, which said one mention is enough to follow the license (summary in `docs/GANJOOR_PERMISSION.md`, PR #70). Version metadata `1.0.1` / `versionCode 7`. No other functional change.
