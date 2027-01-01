@@ -20,7 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.invokeOnCancellation
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -460,9 +459,12 @@ class OkHttpBundleDataSource(
     block: suspend (okhttp3.Response) -> T,
   ): T {
     val call = client.newCall(request)
-    val handle = currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCancellation {
-      call.cancel()
-    }
+    val handle =
+      currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion { cause ->
+        if (cause is CancellationException) {
+          call.cancel()
+        }
+      }
     var response: okhttp3.Response? = null
     try {
       response = call.execute()
