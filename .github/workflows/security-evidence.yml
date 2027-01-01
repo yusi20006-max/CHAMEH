@@ -1,0 +1,221 @@
+name: Security Evidence Scan
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-sca:
+    name: Gradle dependency vulnerability scan (OSV)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve release runtime graph and write Gradle lockfile
+        run: |
+          chmod +x ./gradlew
+          cat > "$RUNNER_TEMP/enable-locking.gradle" <<'EOF'
+          gradle.beforeProject { project ->
+            project.dependencyLocking {
+              lockAllConfigurations()
+            }
+          }
+          EOF
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/enable-locking.gradle" --write-locks :app:dependencies --configuration releaseRuntimeClasspath
+          test -s app/gradle.lockfile
+          grep -q '^com.squareup.okhttp3:okhttp:' app/gradle.lockfile
+          grep -q '^com.squareup.retrofit2:retrofit:' app/gradle.lockfile
+
+      - name: Upload resolved release runtime lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: chameh-release-runtime-gradle-lockfile
+          path: app/gradle.lockfile
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Scan release runtime dependencies against OSV
+        id: osv-runtime
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --lockfile=app/gradle.lockfile
+            --format=sarif
+            --output-file=osv-runtime-results.sarif
+
+      - name: Upload OSV runtime report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chameh-osv-runtime-sca-report
+          path: osv-runtime-results.sarif
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Record release runtime scan outcome
+        if: always()
+        run: |
+          if [ "${{ steps.osv-runtime.outcome }}" = "failure" ]; then
+            echo "BLOCKING: OSV reported a releaseRuntimeClasspath finding or the scanner failed. Inspect the SARIF artifact; this job must remain failed until triaged." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "PASS: OSV completed the verified releaseRuntimeClasspath lockfile scan without findings." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Resolve app and build dependencies and create verification metadata
+        run: |
+          ./gradlew --no-daemon --write-verification-metadata sha256 :app:dependencies
+          test -s gradle/verification-metadata.xml
+
+      - name: Report all Gradle-resolved dependencies to OSV for triage
+        id: osv-all-configurations
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --recursive
+            --format=sarif
+            --output-file=osv-all-configurations.sarif
+            ./
+
+      - name: Upload broad OSV triage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chameh-osv-all-configurations-triage
+          path: osv-all-configurations.sarif
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Record broad OSV triage outcome
+        if: always()
+        run: |
+          if [ "${{ steps.osv-all-configurations.outcome }}" = "failure" ]; then
+            echo "TRIAGE REQUIRED: the broad Gradle scan returned findings or a scanner error. This report includes build and test dependency metadata and is intentionally non-blocking; it is not evidence that the release APK is vulnerable. Review the SARIF artifact and dependency paths." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The broad Gradle scan completed without a non-zero exit. Review the SARIF artifact; release-runtime gating is handled separately above." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Capture complete app dependency configurations and build plugin paths
+        run: |
+          ./gradlew --no-daemon :app:dependencies > app-all-dependency-configurations.txt
+          ./gradlew --no-daemon :app:buildEnvironment > app-build-environment.txt
+          ./gradlew --no-daemon buildEnvironment > root-build-environment.txt
+          test -s app-all-dependency-configurations.txt
+          test -s app-build-environment.txt
+          test -s root-build-environment.txt
+
+      - name: Upload dependency path reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chameh-gradle-dependency-paths
+          path: |
+            app-all-dependency-configurations.txt
+            app-build-environment.txt
+            root-build-environment.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  secret-history:
+    name: Full Git history secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout full repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan all Git refs and history with redaction enabled
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git --redact --log-opts="--all" /repo
+
+  network-policy:
+    name: Cleartext endpoint and Android network policy review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Inventory cleartext URLs and permissive Android network settings
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          roots = [Path("app/src/main"), Path("app/build.gradle.kts")]
+          url_pattern = re.compile(r"""(?i)(?<![A-Za-z0-9])(?:http|ws)://[^\s"'<>]+""")
+          findings = []
+          checked = 0
+
+          for root in roots:
+              files = [root] if root.is_file() else list(root.rglob("*")) if root.exists() else []
+              for path in files:
+                  if not path.is_file() or path.suffix.lower() not in {".kt", ".java", ".xml", ".json", ".properties", ".kts"}:
+                      continue
+                  checked += 1
+                  try:
+                      lines = path.read_text(encoding="utf-8").splitlines()
+                  except UnicodeDecodeError:
+                      continue
+                  for number, line in enumerate(lines, 1):
+                      for match in url_pattern.finditer(line):
+                          value = match.group(0).rstrip("),;")
+                          if value.startswith("http://schemas.android.com/"):
+                              continue
+                          if re.match(r"(?i)^http://(localhost|127\.0\.0\.1|10\.0\.2\.2)(:|/)", value):
+                              continue
+                          findings.append(f"{path}:{number}: {value}")
+                      if re.search(r'(?i)(usesCleartextTraffic\s*=\s*"true"|cleartextTrafficPermitted\s*=\s*"true")', line):
+                          findings.append(f"{path}:{number}: permissive cleartext network setting")
+
+          report = Path("cleartext-network-review.txt")
+          report.write_text(
+              "Files inspected: " + str(checked) + "\n" +
+              ("Potential cleartext/permissive settings requiring manual review:\n" + "\n".join(findings) if findings else "No cleartext endpoint literals or permissive cleartext flags detected by this targeted scan.") + "\n",
+              encoding="utf-8"
+          )
+          print(report.read_text(encoding="utf-8"))
+          if findings:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload cleartext network review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chameh-cleartext-network-review
+          path: cleartext-network-review.txt
+          if-no-files-found: warn
+          retention-days: 30

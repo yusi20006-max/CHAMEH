@@ -287,4 +287,21 @@ class GanjoorRemoteDataTest {
     assertTrue(offline.exceptionOrNull() is RemoteError.Offline)
     assertEquals(4, server.requestCount)
   }
+
+  @Test
+  fun imageUrlsRequireHttpsOrUseTheTrustedRelativeApiPath() {
+    assertEquals(
+      "https://api.ganjoor.net/api/ganjoor/poet/image/hafez.gif",
+      GanjoorMappers.resolveImageUrl("/api/ganjoor/poet/image/hafez.gif"),
+    )
+    assertEquals(
+      "https://cdn.ganjoor.net/images/hafez.jpg",
+      GanjoorMappers.resolveImageUrl("https://cdn.ganjoor.net/images/hafez.jpg"),
+    )
+    assertNull(GanjoorMappers.resolveImageUrl("http://cdn.ganjoor.net/images/hafez.jpg"))
+    assertNull(GanjoorMappers.resolveImageUrl("ftp://cdn.ganjoor.net/images/hafez.jpg"))
+    assertNull(GanjoorMappers.resolveImageUrl("javascript:alert(1)"))
+    assertNull(GanjoorMappers.resolveImageUrl("https:///missing-host/image.jpg"))
+  }
+
 }
