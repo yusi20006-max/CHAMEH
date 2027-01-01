@@ -45,13 +45,31 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build Debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          set +e
+          ./gradlew --no-daemon assembleDebug > /tmp/gradle.log 2>&1
+          code=$?
+          tail -n 150 /tmp/gradle.log
+          grep -E '^e: |error:|FAILED|What went wrong|tests? (completed|failed)|AssertionError|expected' /tmp/gradle.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
+          exit $code
 
       - name: Run Unit Tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: |
+          set +e
+          ./gradlew --no-daemon testDebugUnitTest > /tmp/gradle.log 2>&1
+          code=$?
+          tail -n 150 /tmp/gradle.log
+          grep -E '^e: |error:|FAILED|What went wrong|tests? (completed|failed)|AssertionError|expected' /tmp/gradle.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
+          exit $code
 
       - name: Run Android Lint
-        run: ./gradlew --no-daemon lintDebug
+        run: |
+          set +e
+          ./gradlew --no-daemon lintDebug > /tmp/gradle.log 2>&1
+          code=$?
+          tail -n 150 /tmp/gradle.log
+          grep -E '^e: |error:|FAILED|What went wrong|tests? (completed|failed)|AssertionError|expected' /tmp/gradle.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
+          exit $code
 
       # Compiles the release variant with R8. Ephemeral key, discarded with the runner.
       - name: Build release with R8 (ephemeral CI key)
@@ -67,7 +85,12 @@ jobs:
             -keypass "$KEY_PASSWORD" \
             -keyalg RSA -keysize 2048 -validity 30 \
             -dname "CN=CI Release Check,O=CI,C=US"
-          ./gradlew --no-daemon assembleRelease
+          set +e
+          ./gradlew --no-daemon assembleRelease > /tmp/gradle.log 2>&1
+          code=$?
+          tail -n 150 /tmp/gradle.log
+          grep -E '^e: |error:|FAILED|What went wrong' /tmp/gradle.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
+          exit $code
 
       - name: Upload unit test reports
         if: always()
