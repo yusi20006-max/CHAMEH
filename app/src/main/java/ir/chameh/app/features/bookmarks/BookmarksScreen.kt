@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -123,7 +124,7 @@ fun BookmarksScreen(
                 modifier =
                   Modifier
                     .fillMaxWidth()
-                    .clickable { onOpenPoem(item.poemId) }
+                    .clickable(role = Role.Button) { onOpenPoem(item.poemId) }
                     .heightIn(min = 56.dp)
                     .padding(horizontal = 20.dp, vertical = 12.dp)
                     .testTag("bookmark_item_${item.poemId}"),
