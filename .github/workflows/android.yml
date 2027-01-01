@@ -169,7 +169,7 @@ jobs:
           emulator-boot-timeout: 600
           # The action executes script commands line-by-line. Keep failure
           # diagnostics in one shell command so grouping is not split apart.
-          script: ./gradlew --no-daemon connectedDebugAndroidTest || (mkdir -p app/build/ci-emulator-logs; adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true; adb shell dumpsys activity activities > app/build/ci-emulator-logs/activities.txt || true; exit 1)
+          script: "./gradlew --no-daemon connectedDebugAndroidTest > /tmp/instr.log 2>&1; code=$?; tail -n 200 /tmp/instr.log; grep -E '^e: |FAILED|AssertionError|expected|BundleDownload|Exception|error:' /tmp/instr.log | head -n 80 | while IFS= read -r line; do echo \"::error::$line\"; done; if [ $code -ne 0 ]; then mkdir -p app/build/ci-emulator-logs; adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true; exit $code; fi"
 
       - name: Upload instrumentation reports and emulator logs
         if: always()
