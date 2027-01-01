@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -49,7 +49,7 @@ jobs:
           grep -q '^com.squareup.retrofit2:retrofit:' app/gradle.lockfile
 
       - name: Upload resolved release runtime lockfile
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chameh-release-runtime-gradle-lockfile
           path: app/gradle.lockfile
@@ -67,7 +67,7 @@ jobs:
 
       - name: Upload OSV runtime report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chameh-osv-runtime-sca-report
           path: osv-runtime-results.sarif
@@ -101,7 +101,7 @@ jobs:
 
       - name: Upload broad OSV triage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chameh-osv-all-configurations-triage
           path: osv-all-configurations.sarif
@@ -128,7 +128,7 @@ jobs:
 
       - name: Upload dependency path reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chameh-gradle-dependency-paths
           path: |
@@ -213,7 +213,7 @@ jobs:
 
       - name: Upload cleartext network review
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chameh-cleartext-network-review
           path: cleartext-network-review.txt
