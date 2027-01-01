@@ -286,7 +286,7 @@ object GanjoorMappers {
       try {
         val uri = URI(trimmed)
         val scheme = uri.scheme?.lowercase()
-        if ((scheme == "https" || scheme == "http") && !uri.host.isNullOrBlank()) {
+        if (scheme == "https" && !uri.host.isNullOrBlank()) {
           trimmed
         } else {
           null

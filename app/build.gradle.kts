@@ -16,8 +16,8 @@ android {
     applicationId = "ir.chameh.app"
     minSdk = 26
     targetSdk = 36
-    versionCode = 5
-    versionName = "0.5.0"
+    versionCode = 7
+    versionName = "1.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -43,7 +43,8 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -80,6 +81,9 @@ android {
   }
   sourceSets {
     getByName("debug") {
+      assets.directories.add("$projectDir/schemas")
+    }
+    getByName("androidTest") {
       assets.directories.add("$projectDir/schemas")
     }
   }
@@ -154,6 +158,7 @@ dependencies {
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(libs.androidx.junit)
+  androidTestImplementation(libs.androidx.room.testing)
   androidTestImplementation(libs.androidx.runner)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
