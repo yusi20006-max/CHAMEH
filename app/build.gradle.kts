@@ -104,6 +104,26 @@ ksp {
   arg("room.incremental", "true")
 }
 
+// Issue #23 root cause: Room 2.8.x MigrationTestHelper serializers were generated
+// against kotlinx-serialization 1.7.3. The androidTest classpath resolves a newer
+// serialization runtime (via test dependencies) whose GeneratedSerializer added the
+// abstract typeParametersSerializers() method, so DeviceMigrationInstrumentedTest
+// died with AbstractMethodError on Room 2.8.5 (PR #48/#68 and the aligned bump).
+// Pin serialization to the version Room was compiled against, only for androidTest
+// configurations; the app itself does not use kotlinx-serialization.
+configurations
+  .matching { it.name.contains("AndroidTest", ignoreCase = true) }
+  .configureEach {
+    resolutionStrategy {
+      force(
+        "org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3",
+        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.7.3",
+      )
+    }
+  }
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {
