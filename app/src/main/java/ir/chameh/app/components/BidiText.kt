@@ -27,12 +27,13 @@ fun LtrText(
   modifier: Modifier = Modifier,
   style: TextStyle = ChamehTheme.typography.bodySmall,
   color: Color = ChamehTheme.colors.secondaryText,
+  maxLines: Int = 1,
 ) {
   Text(
     text = text,
     modifier = modifier,
     style = style.copy(textDirection = TextDirection.Ltr),
     color = color,
-    maxLines = 1,
+    maxLines = maxLines,
   )
 }
