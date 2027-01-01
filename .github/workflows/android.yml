@@ -45,31 +45,13 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build Debug APK
-        run: |
-          set +e
-          ./gradlew --no-daemon assembleDebug > /tmp/gradle.log 2>&1
-          code=$?
-          tail -n 150 /tmp/gradle.log
-          grep -E '^e: |error:|FAILED|What went wrong|tests? (completed|failed)|AssertionError|expected' /tmp/gradle.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
-          exit $code
+        run: ./gradlew --no-daemon assembleDebug
 
       - name: Run Unit Tests
-        run: |
-          set +e
-          ./gradlew --no-daemon testDebugUnitTest > /tmp/gradle.log 2>&1
-          code=$?
-          tail -n 150 /tmp/gradle.log
-          grep -E '^e: |error:|FAILED|What went wrong|tests? (completed|failed)|AssertionError|expected' /tmp/gradle.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
-          exit $code
+        run: ./gradlew --no-daemon testDebugUnitTest
 
       - name: Run Android Lint
-        run: |
-          set +e
-          ./gradlew --no-daemon lintDebug > /tmp/gradle.log 2>&1
-          code=$?
-          tail -n 150 /tmp/gradle.log
-          grep -E '^e: |error:|FAILED|What went wrong|tests? (completed|failed)|AssertionError|expected' /tmp/gradle.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
-          exit $code
+        run: ./gradlew --no-daemon lintDebug
 
       # Compiles the release variant with R8. Ephemeral key, discarded with the runner.
       - name: Build release with R8 (ephemeral CI key)
@@ -85,12 +67,7 @@ jobs:
             -keypass "$KEY_PASSWORD" \
             -keyalg RSA -keysize 2048 -validity 30 \
             -dname "CN=CI Release Check,O=CI,C=US"
-          set +e
-          ./gradlew --no-daemon assembleRelease > /tmp/gradle.log 2>&1
-          code=$?
-          tail -n 150 /tmp/gradle.log
-          grep -E '^e: |error:|FAILED|What went wrong' /tmp/gradle.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
-          exit $code
+          ./gradlew --no-daemon assembleRelease
 
       - name: Upload unit test reports
         if: always()
@@ -169,7 +146,7 @@ jobs:
           emulator-boot-timeout: 600
           # The action executes script commands line-by-line. Keep failure
           # diagnostics in one shell command so grouping is not split apart.
-          script: "./gradlew --no-daemon connectedDebugAndroidTest > /tmp/instr.log 2>&1; code=$?; tail -n 200 /tmp/instr.log; grep -E '^e: |FAILED|AssertionError|expected|BundleDownload|Exception|error:' /tmp/instr.log | head -n 80 | while IFS= read -r line; do echo \"::error::$line\"; done; if [ $code -ne 0 ]; then mkdir -p app/build/ci-emulator-logs; adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true; exit $code; fi"
+          script: ./gradlew --no-daemon connectedDebugAndroidTest || (mkdir -p app/build/ci-emulator-logs; adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true; adb shell dumpsys activity activities > app/build/ci-emulator-logs/activities.txt || true; exit 1)
 
       - name: Upload instrumentation reports and emulator logs
         if: always()
