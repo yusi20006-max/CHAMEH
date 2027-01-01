@@ -12,9 +12,13 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Keep line numbers for readable release stack traces.
+-keepattributes SourceFile,LineNumberTable
+
+# Ganjoor API models are read by Moshi. They use generated adapters (@JsonClass), but the
+# reflective KotlinJsonAdapterFactory is registered as a fallback, so keep the models intact.
+-keep class ir.chameh.app.data.remote.Ganjoor*Dto { *; }
+-keepattributes Signature, RuntimeVisibleAnnotations
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
