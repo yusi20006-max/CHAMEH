@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
 import okio.Buffer
 import org.json.JSONArray
 import org.json.JSONObject
@@ -58,12 +60,26 @@ class BundleDownloadInstrumentedTest {
   private val context: Context = ApplicationProvider.getApplicationContext()
   private val dbName = "chameh-bundle-device-test.db"
   private lateinit var server: MockWebServer
+  private lateinit var handshakeCertificates: HandshakeCertificates
   private lateinit var database: ChamehDatabase
 
   @Before
   fun setUp() {
     context.deleteDatabase(dbName)
+    // The app forbids cleartext traffic, so the local server speaks HTTPS with a self-signed
+    // certificate that only this test's client trusts. No permissive network config is added.
+    val heldCertificate =
+      HeldCertificate.Builder()
+        .commonName("localhost")
+        .addSubjectAlternativeName("localhost")
+        .build()
+    handshakeCertificates =
+      HandshakeCertificates.Builder()
+        .heldCertificate(heldCertificate)
+        .addTrustedCertificate(heldCertificate.certificate)
+        .build()
     server = MockWebServer()
+    server.useHttps(handshakeCertificates.sslSocketFactory(), false)
     server.start()
     database =
       Room.databaseBuilder(context, ChamehDatabase::class.java, dbName)
@@ -195,7 +211,15 @@ class BundleDownloadInstrumentedTest {
         libraryRepository = library,
         bundleDataSource =
           OkHttpBundleDataSource(
-            client = BundleNetworkModule.createOkHttpClient(),
+            client =
+              BundleNetworkModule.createOkHttpClient()
+                .newBuilder()
+                .sslSocketFactory(
+                  handshakeCertificates.sslSocketFactory(),
+                  handshakeCertificates.trustManager,
+                )
+                .hostnameVerifier(handshakeCertificates.hostnameVerifier())
+                .build(),
             baseUrl = server.url("/").toString(),
             moshi = GanjoorNetworkModule.createMoshi(),
             retryDelayMillis = 0,
