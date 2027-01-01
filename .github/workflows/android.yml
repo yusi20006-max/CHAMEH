@@ -148,6 +148,40 @@ jobs:
           # diagnostics in one shell command so grouping is not split apart.
           script: ./gradlew --no-daemon connectedDebugAndroidTest || (mkdir -p app/build/ci-emulator-logs; adb logcat -d -v threadtime > app/build/ci-emulator-logs/logcat.txt || true; adb shell dumpsys activity activities > app/build/ci-emulator-logs/activities.txt || true; exit 1)
 
+      # Issue #23: a bare "sh failed with exit code 1" annotation hid which
+      # instrumented test failed (Room 2.8.5 attempts in #48/#68). Surface each
+      # failing test case as an annotation so the cause is visible from the API.
+      - name: Summarize instrumentation failures
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          files = glob.glob(
+              "app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True
+          )
+          print("instrumentation result files:", files)
+          if not files:
+              print("::error title=Instrumentation failure::no test result XML; "
+                    "emulator boot or APK install likely failed before tests ran")
+          for path in files:
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception as exc:
+                  print(path, exc)
+                  continue
+              for case in root.iter("testcase"):
+                  for node in list(case):
+                      if node.tag in ("failure", "error"):
+                          message = (node.get("message") or node.text or "")[:600]
+                          message = " ".join(message.split())
+                          print(
+                              "::error title=Instrumentation failure::"
+                              f"{case.get('classname')}.{case.get('name')}: {message}"
+                          )
+          PY
+
       - name: Upload instrumentation reports and emulator logs
         if: always()
         uses: actions/upload-artifact@v7
