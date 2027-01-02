@@ -3,6 +3,8 @@ package ir.chameh.app
 import ir.chameh.app.data.bundle.BundleException
 import ir.chameh.app.data.bundle.BundleManifestValidator
 import ir.chameh.app.data.bundle.BundleNetworkModule
+import ir.chameh.app.data.bundle.BundleSkippedPoet
+import ir.chameh.app.data.bundle.BundleSkippedRecord
 import ir.chameh.app.data.bundle.BundleVersionRecord
 import ir.chameh.app.data.bundle.FileBundleVersionStore
 import java.io.File
@@ -23,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -81,7 +84,7 @@ class BundleDataSourceTest {
     val entry = fixture.entry
     val invalidManifests =
       listOf(
-        fixture.manifest.copy(schemaVersion = 2),
+        fixture.manifest.copy(schemaVersion = 3),
         fixture.manifest.copy(format = "other-format"),
         fixture.manifest.copy(upstream = "https://example.com/data"),
         fixture.manifest.copy(upstreamCommit = "not-a-commit!"),
@@ -137,6 +140,222 @@ class BundleDataSourceTest {
   }
 
   @Test
+  fun validatorAcceptsSchemaV2ExclusionReportAndRejectsInconsistencies() {
+    val fixture = buildFixtureBundle()
+    val records =
+      listOf(
+        BundleSkippedRecord(900, "ghazal", "unapproved-source", "منبع نمونه"),
+        BundleSkippedRecord(
+          901,
+          null,
+          "unreachable-from-top-level-categories",
+          "",
+          "ghazal/sh901.json",
+        ),
+        BundleSkippedRecord(902, "ghazal", "duplicate", null),
+        BundleSkippedRecord(903, "robai", "no-verses", "منبع نمونه"),
+      )
+    val byReason = records.groupingBy { it.reason }.eachCount()
+    val entryV2 =
+      fixture.entry.copy(
+        poet = "hafez",
+        skippedPoems = records.size,
+        skippedByReason = byReason,
+        skippedRecords = records,
+      )
+    val skippedPoet =
+      BundleSkippedPoet(
+        slug = "khayyam",
+        poet = "khayyam",
+        ganjoorId = 55,
+        name = "خیام",
+        reason = BundleManifestValidator.SKIPPED_POET_REASON,
+        skippedPoems = 1,
+        skippedByReason = mapOf("unapproved-source" to 1),
+        skippedRecords = listOf(BundleSkippedRecord(950, "robai", "unapproved-source", "منبع")),
+      )
+    val manifestV2 =
+      fixture.manifest.copy(
+        schemaVersion = 2,
+        poets = listOf(entryV2),
+        skippedPoets = listOf(skippedPoet),
+      )
+    assertNull(BundleManifestValidator.validate(manifestV2))
+
+    // A legacy v1 manifest carries only the skippedPoems counter and stays accepted, but a
+    // report that is present must be consistent in either schema version.
+    assertNull(
+      BundleManifestValidator.validate(
+        fixture.manifest.copy(poets = listOf(fixture.entry.copy(skippedPoems = 3))),
+      ),
+    )
+    assertNotNull(
+      BundleManifestValidator.validate(
+        fixture.manifest.copy(
+          poets =
+            listOf(
+              fixture.entry.copy(
+                skippedPoems = 3,
+                skippedByReason = mapOf("duplicate" to 3),
+                skippedRecords = records,
+              ),
+            ),
+        ),
+      ),
+    )
+
+    val unknownReasonRecords =
+      listOf(BundleSkippedRecord(900, "ghazal", "some-other-reason", "منبع نمونه"))
+    val invalidManifests =
+      listOf(
+        manifestV2.copy(schemaVersion = 3),
+        manifestV2.copy(poets = listOf(entryV2.copy(poet = null))),
+        manifestV2.copy(poets = listOf(entryV2.copy(poet = "rumi"))),
+        manifestV2.copy(poets = listOf(entryV2.copy(skippedPoems = records.size + 1))),
+        manifestV2.copy(
+          poets = listOf(entryV2.copy(skippedByReason = mapOf("duplicate" to records.size))),
+        ),
+        manifestV2.copy(
+          poets =
+            listOf(
+              entryV2.copy(
+                skippedPoems = 1,
+                skippedByReason = mapOf("some-other-reason" to 1),
+                skippedRecords = unknownReasonRecords,
+              ),
+            ),
+        ),
+        manifestV2.copy(
+          poets =
+            listOf(
+              entryV2.copy(
+                skippedPoems = 1,
+                skippedByReason = mapOf("duplicate" to 1),
+                skippedRecords =
+                  listOf(BundleSkippedRecord(902, "ghazal", "duplicate", "منبع نمونه")),
+              ),
+            ),
+        ),
+        manifestV2.copy(
+          poets =
+            listOf(
+              entryV2.copy(
+                skippedPoems = 1,
+                skippedByReason = mapOf("unreachable-from-top-level-categories" to 1),
+                skippedRecords =
+                  listOf(
+                    BundleSkippedRecord(
+                      901,
+                      "ghazal",
+                      "unreachable-from-top-level-categories",
+                      "",
+                      "ghazal/sh901.json",
+                    ),
+                  ),
+              ),
+            ),
+        ),
+        manifestV2.copy(
+          poets =
+            listOf(
+              entryV2.copy(
+                skippedPoems = 1,
+                skippedByReason = mapOf("unreachable-from-top-level-categories" to 1),
+                skippedRecords =
+                  listOf(
+                    BundleSkippedRecord(
+                      901,
+                      null,
+                      "unreachable-from-top-level-categories",
+                      "",
+                    ),
+                  ),
+              ),
+            ),
+        ),
+        manifestV2.copy(
+          poets =
+            listOf(
+              entryV2.copy(
+                skippedPoems = 1,
+                skippedByReason = mapOf("no-verses" to 1),
+                skippedRecords =
+                  listOf(
+                    BundleSkippedRecord(903, "robai", "no-verses", "منبع", "robai/sh903.json"),
+                  ),
+              ),
+            ),
+        ),
+        manifestV2.copy(skippedPoets = listOf(skippedPoet.copy(poet = "hafez", slug = "hafez"))),
+        manifestV2.copy(skippedPoets = listOf(skippedPoet.copy(ganjoorId = entryV2.ganjoorId))),
+        manifestV2.copy(skippedPoets = listOf(skippedPoet.copy(reason = "other-reason"))),
+        manifestV2.copy(skippedPoets = listOf(skippedPoet.copy(poet = "rumi", slug = "rumi"))),
+        manifestV2.copy(skippedPoets = listOf(skippedPoet, skippedPoet)),
+      )
+    invalidManifests.forEach { manifest ->
+      assertNotNull(
+        "expected rejection for $manifest",
+        BundleManifestValidator.validate(manifest),
+      )
+    }
+  }
+
+  @Test
+  fun fetchManifestParsesSchemaV2AndLegacyV1WithoutReportFields() = runBlocking {
+    val records =
+      listOf(BundleSkippedRecord(900, "ghazal", "unapproved-source", "منبع نمونه"))
+    val skippedPoet =
+      BundleSkippedPoet(
+        slug = "khayyam",
+        poet = "khayyam",
+        ganjoorId = 55,
+        name = "خیام",
+        reason = BundleManifestValidator.SKIPPED_POET_REASON,
+        skippedPoems = 0,
+      )
+    val fixtureV2 =
+      buildFixtureBundle(
+        entryOverrides = {
+          it.copy(
+            poet = "hafez",
+            skippedPoems = records.size,
+            skippedByReason = mapOf("unapproved-source" to records.size),
+            skippedRecords = records,
+          )
+        },
+        manifestOverrides = {
+          it.copy(schemaVersion = 2, skippedPoets = listOf(skippedPoet))
+        },
+      )
+    server.enqueue(jsonResponse(fixtureV2.manifestJson()))
+
+    val manifestV2 = dataSource().fetchManifest().getOrThrow()
+
+    assertEquals(2, manifestV2.schemaVersion)
+    assertEquals(fixtureV2.entry, manifestV2.poets.single())
+    assertEquals(records, manifestV2.poets.single().skippedRecords)
+    assertEquals(listOf(skippedPoet), manifestV2.skippedPoets)
+
+    // Legacy v1 JSON without any of the v2 report fields still parses and validates.
+    val legacy = buildFixtureBundle()
+    val legacyJson =
+      JSONObject(legacy.manifestJson()).apply {
+        remove("skippedPoets")
+        getJSONArray("poets").getJSONObject(0).apply {
+          remove("skippedByReason")
+          remove("skippedRecords")
+        }
+      }
+    server.enqueue(jsonResponse(legacyJson.toString()))
+
+    val manifestV1 = dataSource().fetchManifest().getOrThrow()
+
+    assertEquals(1, manifestV1.schemaVersion)
+    assertEquals(legacy.entry, manifestV1.poets.single())
+    assertTrue(manifestV1.skippedPoets.isEmpty())
+  }
+
+  @Test
   fun fetchManifestMissingReleaseFallsBackAfterBoundedRetry() = runBlocking {
     server.enqueue(jsonResponse("not found", code = 404))
     server.enqueue(jsonResponse("not found", code = 404))
@@ -177,7 +396,8 @@ class BundleDataSourceTest {
 
   @Test
   fun fetchManifestOversizedIsPermanent() = runBlocking {
-    server.enqueue(jsonResponse("x".repeat(1_100_000)))
+    val oversized = "x".repeat((BundleManifestValidator.MAX_MANIFEST_BYTES + 1).toInt())
+    server.enqueue(jsonResponse(oversized))
 
     val error = dataSource().fetchManifest().exceptionOrNull() as BundleException
 

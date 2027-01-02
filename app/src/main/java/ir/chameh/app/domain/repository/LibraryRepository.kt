@@ -1,6 +1,7 @@
 package ir.chameh.app.domain.repository
 
 import ir.chameh.app.domain.model.Collection
+import ir.chameh.app.domain.model.BookmarkSummary
 import ir.chameh.app.domain.model.CollectionSummary
 import ir.chameh.app.domain.model.ImportProgress
 import ir.chameh.app.domain.model.ImportResult
@@ -56,6 +57,9 @@ interface LibraryRepository {
   fun observeIsBookmarked(poemId: Long): Flow<Boolean>
 
   fun observeBookmarkedPoems(): Flow<List<Poem>>
+
+  /** Bookmarked poems with collection/poet context from a single JOIN query. */
+  fun observeBookmarkedPoemSummaries(): Flow<List<BookmarkSummary>>
 
   suspend fun addBookmark(poemId: Long)
 

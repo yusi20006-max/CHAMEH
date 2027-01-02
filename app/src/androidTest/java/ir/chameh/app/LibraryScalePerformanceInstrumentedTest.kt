@@ -90,6 +90,14 @@ class LibraryScalePerformanceInstrumentedTest {
         offset = 0,
       ).first()
     }
+    // Bookmark every 20th poem (100 bookmarks) and measure the single-JOIN
+    // summaries read that replaced the 1 + 2N lookup pattern (issue #10).
+    seedBookmarks()
+    val bookmarkSummariesMillis = measureMedianMillis {
+      repository.observeBookmarkedPoemSummaries().first()
+    }
+    assertEquals(BOOKMARK_COUNT, repository.observeBookmarkedPoemSummaries().first().size)
+
     val searchMillis = measureMedianMillis {
       repository.observeSearch(SearchRequest(query = "واژه آزمایشی", limit = 20)).first()
     }
@@ -112,7 +120,7 @@ class LibraryScalePerformanceInstrumentedTest {
         "poems=${stats.poemCount}, verses=${stats.verseCount}; " +
         "seed_ms=$seedMillis; median_ms{poet_page=$poetPageMillis, " +
         "collection_page=$collectionPageMillis, poem_page=$poemPageMillis, " +
-        "fts_search=$searchMillis}",
+        "fts_search=$searchMillis, bookmark_summaries=$bookmarkSummariesMillis}",
     )
     }
   }
@@ -183,6 +191,14 @@ class LibraryScalePerformanceInstrumentedTest {
     return poetIds.first()
   }
 
+  private fun seedBookmarks() {
+    // Fresh synthetic database: poem ids are 1..2000, so every 20th id is 100 bookmarks.
+    database.openHelper.writableDatabase.execSQL(
+      "INSERT INTO bookmarks (poem_id, created_at) " +
+        "SELECT id, 1700000000000 FROM poems WHERE id % 20 = 0",
+    )
+  }
+
   private suspend fun <T> insertInBatches(
     rows: List<T>,
     insert: suspend (List<T>) -> List<Long>,
@@ -209,6 +225,7 @@ class LibraryScalePerformanceInstrumentedTest {
     const val COLLECTIONS_PER_POET = 8
     const val POEMS_PER_COLLECTION = 50
     const val VERSES_PER_POEM = 4
+    const val BOOKMARK_COUNT = 100
     const val INSERT_BATCH_SIZE = 200
     const val WARMUP_ITERATIONS = 2
     const val MEASURED_ITERATIONS = 5

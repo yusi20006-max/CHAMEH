@@ -95,6 +95,23 @@ class QueryPlanTest {
     )
 
   @Test
+  fun bookmarkSummariesJoinDoesNotScanContentTables() =
+    assertNoFullScan(
+      "bookmark summaries join",
+      """
+      SELECT poems.*, collections.title AS collection_title, poets.name AS poet_name
+      FROM bookmarks
+      INNER JOIN poems ON poems.id = bookmarks.poem_id
+      INNER JOIN collections ON collections.id = poems.collection_id
+      INNER JOIN poets ON poets.id = collections.poet_id
+      ORDER BY bookmarks.created_at DESC, bookmarks.id DESC
+      """.trimIndent(),
+      "poems",
+      "collections",
+      "poets",
+    )
+
+  @Test
   fun bookmarkedPoemsLookUpPoemsByPrimaryKey() =
     assertNoFullScan(
       "bookmarked poems",

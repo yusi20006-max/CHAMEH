@@ -2,6 +2,7 @@ package ir.chameh.app
 
 import ir.chameh.app.data.bundle.BundleManifest
 import ir.chameh.app.data.bundle.BundlePoetEntry
+import ir.chameh.app.data.bundle.BundleSkippedRecord
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.zip.GZIPOutputStream
@@ -44,6 +45,7 @@ internal class FixtureBundle(
             put(
               JSONObject().apply {
                 put("slug", poet.slug)
+                poet.poet?.let { put("poet", it) }
                 put("ganjoorId", poet.ganjoorId)
                 put("name", poet.name)
                 put("file", poet.file)
@@ -54,6 +56,27 @@ internal class FixtureBundle(
                 put("poems", poet.poems)
                 put("verses", poet.verses)
                 put("skippedPoems", poet.skippedPoems)
+                put("skippedByReason", JSONObject(poet.skippedByReason))
+                put("skippedRecords", skippedRecordsJson(poet.skippedRecords))
+              },
+            )
+          }
+        },
+      )
+      put(
+        "skippedPoets",
+        JSONArray().apply {
+          manifest.skippedPoets.forEach { skippedPoet ->
+            put(
+              JSONObject().apply {
+                put("slug", skippedPoet.slug)
+                put("poet", skippedPoet.poet)
+                put("ganjoorId", skippedPoet.ganjoorId)
+                put("name", skippedPoet.name)
+                put("reason", skippedPoet.reason)
+                put("skippedPoems", skippedPoet.skippedPoems)
+                put("skippedByReason", JSONObject(skippedPoet.skippedByReason))
+                put("skippedRecords", skippedRecordsJson(skippedPoet.skippedRecords))
               },
             )
           }
@@ -198,3 +221,18 @@ internal fun defaultFixtureCollections(): List<FixtureCollection> =
         ),
     ),
   )
+
+internal fun skippedRecordsJson(records: List<BundleSkippedRecord>): JSONArray =
+  JSONArray().apply {
+    records.forEach { record ->
+      put(
+        JSONObject().apply {
+          put("poemId", record.poemId)
+          put("categorySlug", record.categorySlug ?: JSONObject.NULL)
+          put("reason", record.reason)
+          put("sourceName", record.sourceName ?: JSONObject.NULL)
+          record.path?.let { put("path", it) }
+        },
+      )
+    }
+  }

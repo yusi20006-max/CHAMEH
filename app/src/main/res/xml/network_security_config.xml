@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Issue #12: all network traffic (Ganjoor API, bundle downloads, poet images) is
+     HTTPS-only. Cleartext is denied explicitly instead of relying on the
+     targetSdk default, so a future targetSdk or manifest change cannot silently
+     re-enable it. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
