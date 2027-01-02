@@ -191,6 +191,14 @@ class LibraryScalePerformanceInstrumentedTest {
     return poetIds.first()
   }
 
+  private fun seedBookmarks() {
+    // Fresh synthetic database: poem ids are 1..2000, so every 20th id is 100 bookmarks.
+    database.openHelper.writableDatabase.execSQL(
+      "INSERT INTO bookmarks (poem_id, created_at) " +
+        "SELECT id, 1700000000000 FROM poems WHERE id % 20 = 0",
+    )
+  }
+
   private suspend fun <T> insertInBatches(
     rows: List<T>,
     insert: suspend (List<T>) -> List<Long>,
