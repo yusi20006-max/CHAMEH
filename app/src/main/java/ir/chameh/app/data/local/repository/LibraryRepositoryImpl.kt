@@ -11,6 +11,7 @@ import ir.chameh.app.data.local.entity.VerseEntity
 import ir.chameh.app.data.local.mapper.nullIfBlank
 import ir.chameh.app.data.local.mapper.toDomain
 import ir.chameh.app.data.local.mapper.toEntity
+import ir.chameh.app.domain.model.BookmarkSummary
 import ir.chameh.app.domain.model.Collection
 import ir.chameh.app.domain.model.CollectionSummary
 import ir.chameh.app.domain.model.ImportProgress
@@ -129,6 +130,17 @@ class LibraryRepositoryImpl(
 
   override fun observeBookmarkedPoems(): Flow<List<Poem>> =
     bookmarkDao.observeBookmarkedPoems().map { entities -> entities.map { it.toDomain() } }
+
+  override fun observeBookmarkedPoemSummaries(): Flow<List<BookmarkSummary>> =
+    bookmarkDao.observeBookmarkedPoemRows().map { rows ->
+      rows.map { row ->
+        BookmarkSummary(
+          poem = row.poem.toDomain(),
+          collectionTitle = row.collectionTitle,
+          poetName = row.poetName,
+        )
+      }
+    }
 
   override suspend fun addBookmark(poemId: Long) {
     require(poemDao.getById(poemId) != null) { "Cannot bookmark a missing poem" }
