@@ -54,17 +54,17 @@ class BookmarksViewModel(private val repository: LibraryRepository) : ViewModel(
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BookmarksUiState.Loading)
 
   private fun bookmarkStates(): Flow<BookmarksUiState> =
+    // Single JOIN query for poem + collection + poet context; no per-bookmark
+    // follow-up queries, so cost stays flat as the bookmark list grows (issue #10).
     repository
-      .observeBookmarkedPoems()
-      .map<_, BookmarksUiState> { poems ->
+      .observeBookmarkedPoemSummaries()
+      .map<_, BookmarksUiState> { summaries ->
         BookmarksUiState.Content(
-          poems.map { poem ->
-            val collection = repository.getCollectionById(poem.collectionId)
-            val poet = collection?.let { repository.getPoetById(it.poetId) }
+          summaries.map { summary ->
             BookmarkItem(
-              poemId = poem.id,
-              title = poem.title,
-              context = listOfNotNull(poet?.name, collection?.title).joinToString(" • "),
+              poemId = summary.poem.id,
+              title = summary.poem.title,
+              context = "${summary.poetName} • ${summary.collectionTitle}",
             )
           },
         )
