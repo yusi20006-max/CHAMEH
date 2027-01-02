@@ -12,6 +12,13 @@ updates:
       room:
         patterns:
           - "androidx.room:*"
+    ignore:
+      # Keep the four serialization artifacts aligned with Room 2.8.5's declared runtime.
+      # Re-evaluate only as one coordinated upgrade with Room migration instrumentation tests.
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-serialization-core"
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm"
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-serialization-json"
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
