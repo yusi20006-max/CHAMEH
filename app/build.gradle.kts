@@ -104,6 +104,33 @@ ksp {
   arg("room.incremental", "true")
 }
 
+// Issue #23 root cause: Room 2.8.5's MigrationTestHelper declares
+// kotlinx-serialization-json 1.8.1, but a transitive serialization-bom 1.7.3
+// constraint caps the resolved runtime at 1.7.3 in the app/androidTest
+// classpaths. That runtime's PluginGeneratedSerialDescriptor calls the abstract
+// GeneratedSerializer.typeParametersSerializers() that Room's generated bundle
+// serializers do not implement, so DeviceMigrationInstrumentedTest died with
+// AbstractMethodError on Room 2.8.5 (PR #48/#68 and the aligned bump), while
+// unit tests (resolving 1.8.1) passed. Pin serialization to 1.8.1, the version
+// Room declares; the app itself does not use kotlinx-serialization.
+// Scoping notes from CI evidence: forcing only androidTest configurations did
+// not change the resolved runtime (the newer serialization arrives through the
+// app runtime classpath the test APK inherits), while forcing every
+// configuration broke assembleDebug (KSP/compile classpath). Runtime
+// classpaths only is the narrow scope that fixes the test runtime.
+configurations
+  .matching { it.name.endsWith("RuntimeClasspath") }
+  .configureEach {
+    resolutionStrategy {
+      force(
+        "org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1",
+        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.8.1",
+      )
+    }
+  }
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {

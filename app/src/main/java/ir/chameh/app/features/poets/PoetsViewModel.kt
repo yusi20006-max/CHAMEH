@@ -5,11 +5,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import ir.chameh.app.domain.repository.LibraryRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -23,6 +26,9 @@ import kotlinx.coroutines.launch
 class PoetsViewModel(
   private val libraryRepository: LibraryRepository,
   private val pageSize: Int = DEFAULT_PAGE_SIZE,
+  // Injectable so tests can drive the ViewModel without depending on the (paused, under
+  // Robolectric) main looper being idled by a polling loop; production keeps Main.immediate.
+  private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) : ViewModel() {
 
   init {
@@ -37,12 +43,16 @@ class PoetsViewModel(
   private var lastKnownTotalCount: Int? = null
   private var initialLoadCompleted = false
 
+  // Incremented on every (re)load of the first page. A load-more that started before a
+  // reload must not overwrite the reloaded state with its stale snapshot (issue #23).
+  private var loadGeneration = 0
+
   init {
     observeDatabaseChanges()
   }
 
   private fun observeDatabaseChanges() {
-    viewModelScope.launch {
+    viewModelScope.launch(mainDispatcher) {
       libraryRepository
         .observePoetCount()
         .distinctUntilChanged()
@@ -65,11 +75,12 @@ class PoetsViewModel(
   }
 
   private fun loadInitialPage(knownTotalCount: Int?) {
+    val generation = ++loadGeneration
     loadJob?.cancel()
     loadMoreJob?.cancel()
     loadMoreJob = null
     loadJob =
-      viewModelScope.launch {
+      viewModelScope.launch(mainDispatcher) {
         _uiState.value = PoetsUiState.Loading
         try {
           val totalCount = knownTotalCount ?: libraryRepository.observePoetCount().first()
@@ -85,6 +96,7 @@ class PoetsViewModel(
               .observePoetSummariesPage(limit = pageSize, offset = 0)
               .first()
 
+          if (generation != loadGeneration) return@launch
           initialLoadCompleted = true
           if (firstPage.isEmpty()) {
             _uiState.value = PoetsUiState.Empty
@@ -113,32 +125,42 @@ class PoetsViewModel(
     if (loadMoreJob?.isActive == true) return
 
     val nextOffset = current.poets.size
+    val generation = loadGeneration
     _uiState.value = current.copy(isLoadingMore = true, loadMoreError = false)
 
     loadMoreJob =
-      viewModelScope.launch {
+      viewModelScope.launch(mainDispatcher) {
         try {
           val nextPage =
             libraryRepository
               .observePoetSummariesPage(limit = pageSize, offset = nextOffset)
               .first()
 
-          val merged = (current.poets + nextPage).distinctBy { it.poet.id }
-          val effectiveTotal = maxOf(current.totalCount, merged.size)
-          val hasMore = nextPage.isNotEmpty() && merged.size < effectiveTotal
-
-          _uiState.value =
-            current.copy(
+          // Merge into the latest state, not the snapshot captured at call time, and drop
+          // the result entirely if a first-page reload superseded this load meanwhile.
+          if (generation != loadGeneration) return@launch
+          _uiState.update { state ->
+            val latest = state as? PoetsUiState.Content ?: return@update state
+            if (!latest.isLoadingMore) return@update state
+            val merged = (latest.poets + nextPage).distinctBy { it.poet.id }
+            val effectiveTotal = maxOf(latest.totalCount, merged.size)
+            latest.copy(
               poets = merged,
               totalCount = effectiveTotal,
               isLoadingMore = false,
-              hasMore = hasMore,
+              hasMore = nextPage.isNotEmpty() && merged.size < effectiveTotal,
               loadMoreError = false,
             )
+          }
         } catch (cancellation: CancellationException) {
           throw cancellation
         } catch (_: Throwable) {
-          _uiState.value = current.copy(isLoadingMore = false, loadMoreError = true)
+          if (generation == loadGeneration) {
+            _uiState.update { state ->
+              val latest = state as? PoetsUiState.Content ?: return@update state
+              latest.copy(isLoadingMore = false, loadMoreError = true)
+            }
+          }
         }
       }
   }
