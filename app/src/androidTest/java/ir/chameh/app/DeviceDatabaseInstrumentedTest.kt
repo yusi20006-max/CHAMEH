@@ -211,6 +211,13 @@ class DeviceDatabaseInstrumentedTest {
       0,
       applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP,
     )
+    // Issue #12: cleartext traffic must stay explicitly disabled (manifest +
+    // network_security_config), not merely defaulted off by targetSdk.
+    assertEquals(
+      0,
+      applicationInfo.flags and
+        android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC,
+    )
   }
 
 }

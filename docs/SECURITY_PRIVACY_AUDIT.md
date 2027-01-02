@@ -87,3 +87,24 @@
 - `gradle/libs.versions.toml`
 - `docs/GANJOOR_SOURCE.md`
 - `docs/RELEASE_NOTES_1.0.0.md`
+
+## ۱۰. به‌روزرسانی شواهد — 2027-01-02 (Issue #12)
+
+بررسی روی `main=440556719f449108b631c431904879ed58066f65` و CI همان commit، و اصلاح‌های PR این بخش:
+
+- هر پنج چک main سبز بودند: Build/Test/Lint، Instrumentation، OSV (گیت مسدودکنندهٔ `releaseRuntimeClasspath`)، بررسی cleartext و Gitleaks روی تاریخچهٔ کامل.
+- **Dependabot alerts غیرفعال بود** (API خطای 403 «disabled» می‌داد)؛ در این بررسی فعال شد و پس از فعال‌سازی، فهرست هشدارهای باز و کل هشدارها خالی بود (۰ هشدار). این با اسکن OSV زمان اجرا هم‌خوان است، اما جای triage گراف گستردهٔ build/test/plugin را نمی‌گیرد.
+- **Secret Scanning:** فهرست هشدارها خالی بود (۰ هشدار باز).
+- **Code Scanning:** تحلیلی ثبت نشده است (`no analysis found`)؛ ادعای پوشش CodeQL نمی‌شود.
+- **شکاف backup_rules:** فایل `backup_rules.xml` هنوز قالب خالی Android Studio بود. با وجود `allowBackup=false`، اکنون همهٔ دامنه‌ها صریحاً exclude شده‌اند (هم‌تراز `data_extraction_rules.xml`) تا تصمیم «بدون Backup» به یک فلگ وابسته نباشد.
+- **Cleartext:** پیش‌تر فقط پیش‌فرض targetSdk آن را می‌بست؛ اکنون `usesCleartextTraffic="false"` و `network_security_config` با `cleartextTrafficPermitted="false"` صریح‌اند و تست Emulator نبود فلگ cleartext را کنترل می‌کند.
+- **Workflowها:** checkout در Android CI دیگر credential را persist نمی‌کند و `setup-gradle` در Workflow امنیتی از v4 به v6 هم‌تراز شد. Workflow انتشار دست نخورد، چون فقط با tag اجرا می‌شود و تغییرش در CI این PR قابل اثبات نیست.
+- **Room:** ارتقای هم‌تراز 2.8.5 و pin کردن kotlinx-serialization در PR #84 انجام شد (جزئیات در #23).
+- **انتساب محتوا:** صفحهٔ About منبع گنجور، مجوز CC BY-NC-SA 4.0 داده، غیرتجاری بودن چامه و جدا بودن مجوز GPL-3.0 نرم‌افزار سرویس از حقوق متن شعرها را نمایش می‌دهد.
+
+### باقی‌مانده برای بستن #12
+
+- [ ] triage مسیر وابستگی و تعیین تکلیف ۳ یافتهٔ بحرانی و ۲۱ یافتهٔ بالای گراف گستردهٔ build/test/plugin (یافتهٔ زمان اجرای Release همچنان صفر است).
+- [ ] تأیید و انتشار سیاست حریم خصوصی توسط مالک (پیش‌نویس داخلی تأییدنشده است) و مسیر تماس عمومی.
+- [ ] تصمیم مالک/مشاور حقوقی دربارهٔ حقوق هر اثر و فرایند takedown؛ Registry حقوق محتوا (#60) مسیر موازی است و جای این تصمیم را نمی‌گیرد.
+- [ ] آزمون Backup/Restore و حذف داده روی دستگاه واقعی و نصب Release امضاشده (هم‌مسیر #13، NOT RUN).
